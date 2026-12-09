@@ -39,16 +39,19 @@ def main():
         if result.returncode != 0:
             print("pre-commit: bundle rebuild failed; commit blocked", file=sys.stderr)
             return 1
-        if output.exists():
-            try:
-                rel = output.resolve().relative_to(repo)
-            except ValueError:
-                rel = None
-            if rel is not None:
-                run = C.git(repo, "add", "--", rel.as_posix())
-                if run.returncode != 0:
-                    C.emit(run)
-                    return 1
+        for bundle_name in ("Unity_Workflow_Agent_Generator_bundle.md",
+                            "Unity_Workflow_Agent_Generator_lite.md"):
+            bpath = kit / "dist" / bundle_name
+            if bpath.exists() and not C.is_ignored(repo, bpath):
+                try:
+                    rel = bpath.resolve().relative_to(repo)
+                except ValueError:
+                    rel = None
+                if rel is not None:
+                    run = C.git(repo, "add", "--", rel.as_posix())
+                    if run.returncode != 0:
+                        C.emit(run)
+                        return 1
 
     pack = C.pack_dir(repo)
     if pack:
