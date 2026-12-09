@@ -440,8 +440,9 @@ class McpTests(Fixture):
         tools = mcp_server.handle({
             "jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
         self.assertEqual({t["name"] for t in tools},
-                         {"uwk_get_context", "uwk_find_suspects",
-                          "uwk_validate", "uwk_save_handoff"})
+                         {"uwk_scan_project", "uwk_init_pack", "uwk_get_context",
+                          "uwk_search_symbols", "uwk_find_suspects", "uwk_validate",
+                          "uwk_verify_compile", "uwk_save_handoff"})
         self.assertIsNone(mcp_server.handle({"jsonrpc": "2.0",
                                              "method": "notifications/initialized"}))
 
