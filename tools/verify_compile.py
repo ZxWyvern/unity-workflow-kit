@@ -46,9 +46,10 @@ def find_projects(root):
                     rel = path.relative_to(root).as_posix()
                 except ValueError:
                     continue
-                found.append((len(Path(rel).parts), rel, path))
-    found.sort(key=lambda item: (item[0], item[1]))
-    return found
+                rank = 0 if name.endswith(".slnx") else (1 if name.endswith(".sln") else 2)
+                found.append((len(Path(rel).parts), rank, rel, path))
+    found.sort(key=lambda item: (item[0], item[1], item[2]))
+    return [(d, rel, path) for d, _, rel, path in found]
 
 
 def _dedupe(lines):
