@@ -10,7 +10,7 @@ Beri coding agent panduan kecil yang spesifik untuk proyek Unity Anda: mulai dar
 
 [English](README.md) · [Panduan lengkap](docs/USAGE.md) · [Kontribusi](CONTRIBUTING.md)
 
-**v1.4.0 beta.** Tool Python lokal sudah diuji. Kualitas generasi dan biaya token lintas proyek serta host AI masih membutuhkan laporan penggunaan nyata. Tidak berafiliasi dengan Unity Technologies.
+**v2.0.0.** Penemuan & bootstrap proyek otomatis (`uwk.py`), inspeksi scene/UI/SO/C# hemat token (`context.py`), grounding `.slnx`/package-aware, dan MCP server 8 tool. Python 3.9+ stdlib saja. Tidak berafiliasi dengan Unity Technologies.
 
 ## Mulai dengan satu prompt
 
@@ -26,7 +26,7 @@ Agent menemukan proyek, membuat pack Compact, atau memperbarui pack yang sudah a
 
 Helper memakai Python 3.9+ dan standard library, tanpa dependensi tambahan. Kalau Python tidak tersedia, agent mengikuti prosedur manual dan menyatakan validator belum dijalankan. Tambahkan `_ai-generator/` ke `.gitignore` proyek jika kit tidak ingin di-commit.
 
-**Chat yang hanya menerima upload:** lampirkan export proyek dan [bundle lengkap](dist/Unity_Workflow_Agent_Generator_bundle.md), lalu minta penyiapan workflow. Bundle menyertakan source tool sehingga konteks masuk lebih besar. Untuk agent dengan akses filesystem, gunakan folder kit.
+**Chat yang hanya menerima upload:** lampirkan export proyek dan [lite bundle](dist/Unity_Workflow_Agent_Generator_lite.md) (~80% lebih hemat) atau [bundle lengkap](dist/Unity_Workflow_Agent_Generator_bundle.md) (menyertakan source tool). Untuk agent dengan akses filesystem, gunakan folder kit.
 
 ## Cara menghemat konteks
 
@@ -65,13 +65,15 @@ Baca AGENTS.md dan docs/ai-workflow/agent.md. Implementasikan: <tugas Anda>.
 Muat route dan dependensi yang relevan saja. Laporkan check yang dijalankan dan belum dijalankan.
 ```
 
-Agent dapat memilih konteks melalui:
+Agent dapat memakai CLI terpadu `uwk.py`:
 
 ```bash
-python docs/ai-workflow/tools/context.py .
-python docs/ai-workflow/tools/context.py . --route R-001
-python docs/ai-workflow/tools/context.py . --file Assets/Scripts/Game/Health.cs
-python docs/ai-workflow/tools/context.py . --file Assets/Scenes/Dev.unity
+python docs/ai-workflow/tools/uwk.py scan .
+python docs/ai-workflow/tools/uwk.py context . --route R-001 --compact
+python docs/ai-workflow/tools/uwk.py context . --file Assets/Scripts/Game/Health.cs --public-only
+python docs/ai-workflow/tools/uwk.py context . --file Assets/Scenes/Dev.unity --filter Player
+python docs/ai-workflow/tools/uwk.py context . --symbol TakeDamage
+python docs/ai-workflow/tools/uwk.py check . --compile
 ```
 
 Gunakan ID dari pack Anda. Ulangi `--route` jika tugas mencakup beberapa route. Batas keluaran default adalah 16.000 karakter; jika terlalu besar, tool berhenti dengan penjelasan, tanpa memotong bukti diam-diam. Baca blok aslinya atau naikkan `--max-chars` jika diperlukan.

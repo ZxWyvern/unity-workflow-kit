@@ -36,8 +36,10 @@ Load the relevant route and dependencies. Report checks run and not run.
 Read all applicable repository instructions. When resuming, read `docs/ai-workflow/sessions/<branch-slug>__<actor-slug>.md`; never create a shared `session-handoff.md`. Then:
 
 ```bash
+python docs/ai-workflow/tools/uwk.py scan .
+python docs/ai-workflow/tools/uwk.py init . --profile compact
 python docs/ai-workflow/tools/context.py .
-python docs/ai-workflow/tools/context.py . --route R-001
+python docs/ai-workflow/tools/context.py . --route R-001 --compact
 ```
 
 The first command lists routes. The second prints the selected route, its claim dependencies, related detailed findings, checks, and all protected areas. It also loads the active branch's session file in full and other branches as five-line headers. Repeat `--route` when needed. It does not read project source, replace repository instructions, verify freshness, or include every increment/contract. Follow additional references in their canonical files. The session branch comes from `UWK_BRANCH` or Git; the actor comes from `UWK_ACTOR`, `git config user.name`, the OS user, or `agent`. Set `UWK_ACTOR` when several agents share one machine user.
@@ -150,7 +152,7 @@ Example client configuration (adjust the absolute paths for your host):
 }
 ```
 
-Tools: `uwk_get_context`, `uwk_find_suspects`, `uwk_validate`, `uwk_save_handoff`. The transport is newline-delimited JSON-RPC 2.0 over stdio, with no third-party packages. Verify your host's MCP schema and config location before relying on it.
+Tools: `uwk_scan_project`, `uwk_init_pack`, `uwk_get_context`, `uwk_search_symbols`, `uwk_find_suspects`, `uwk_validate`, `uwk_verify_compile`, `uwk_save_handoff`. The transport is newline-delimited JSON-RPC 2.0 over stdio, with no third-party packages. Verify your host's MCP schema and config location before relying on it.
 
 ## Upgrades and troubleshooting
 

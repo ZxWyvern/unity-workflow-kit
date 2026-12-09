@@ -27,6 +27,7 @@ jobs:
           git archive --format=zip --prefix=unity-workflow-agent-generator/ \
             -o "out/unity-workflow-agent-generator-${{ github.ref_name }}.zip" HEAD
           cp dist/Unity_Workflow_Agent_Generator_bundle.md out/
+          cp dist/Unity_Workflow_Agent_Generator_lite.md out/
       - uses: softprops/action-gh-release@v2
         with:
           files: out/*
