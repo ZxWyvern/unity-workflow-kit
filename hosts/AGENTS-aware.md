@@ -18,6 +18,6 @@ When the host supports Model Context Protocol servers, prefer the native tools o
 python _ai-generator/tools/mcp_server.py --root .
 ```
 
-Expose `uwk_get_context`, `uwk_find_suspects`, `uwk_validate`, and `uwk_save_handoff`. Verify the host's actual config filename, JSON shape, transport requirements, and start/restart behavior before editing configuration. Never invent server IDs or endpoints. If MCP is unavailable, keep the CLI fallback in `docs/USAGE.md`; the workflow must not depend on MCP.
+Expose `uwk_scan_project`, `uwk_init_pack`, `uwk_get_context`, `uwk_search_symbols`, `uwk_find_suspects`, `uwk_validate`, `uwk_verify_compile`, and `uwk_save_handoff`. Verify the host's actual config filename, JSON shape, transport requirements, and start/restart behavior before editing configuration. Never invent server IDs or endpoints. If MCP is unavailable, keep the CLI fallback in `docs/USAGE.md`; the workflow must not depend on MCP.
 
 Session state remains per actor even through MCP: `uwk_save_handoff` writes only `sessions/<branch-slug>__<actor-slug>.md` and refreshes `index.json`. Do not add a tool that overwrites another actor's session or hand-edits generated files.

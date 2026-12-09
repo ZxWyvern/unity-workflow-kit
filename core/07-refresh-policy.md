@@ -8,9 +8,9 @@ Refresh is evidence invalidation + targeted revalidation, not a full rewrite.
 2. Identify current repository snapshot/diff when available.
 3. Determine which source/config/serialized/design/toolchain inputs changed.
 4. Build the suspect-claim set using claim dependencies and invalidation triggers. Prefer the tool over doing it by hand:
-   `python <pack_dir>/tools/suspects.py <repo_root> --pack <pack_dir> --since <recorded revision>`
-   (or `--changed <paths...>` without git, plus `--trigger <token>` for toolchain, package, or design changes).
-   The tool also scans files that mention C# types declared in changed files, so likely call sites become suspects without a repository-wide search. The tool only reports suspect claims, findings to recheck, and checks to review; the agent edits the pack.
+   `python <pack_dir>/tools/uwk.py refresh <repo_root> --pack <pack_dir>`
+   (which reads `snapshot.revision` from `index.json` via `suspects.py --since-index`, or falls back to Plastic SCM `cm`, or accepts `--since <rev>` / `--changed <paths...>` plus `--trigger <token>`).
+   The tool also scans C# files that mention types declared in changed files AND `.unity`/`.prefab`/`.asset` files referencing changed `.cs` GUIDs, so likely call sites and wired assets become suspects without a repository-wide search. The tool only reports suspect claims, findings to recheck, and checks to review; the agent edits the pack.
 5. Always revalidate the active session's next executable action before continuing it.
 6. After structural document changes, regenerate `index.json` with `python <pack_dir>/tools/packlib.py index <repo_root> --pack <pack_dir>`. The file is generated; do not hand-edit it.
 

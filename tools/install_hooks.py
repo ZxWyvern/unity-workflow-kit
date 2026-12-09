@@ -60,12 +60,14 @@ def configure_attributes(root, pack="docs/ai-workflow"):
     except ValueError:
         raise ValueError("pack directory must be inside the repository")
     wanted = [f"{pack_rel}/index.json merge=ours"]
-    try:
-        bundle = (KIT / "dist/Unity_Workflow_Agent_Generator_bundle.md").resolve().relative_to(root)
-    except ValueError:
-        bundle = None
-    if bundle is not None:
-        wanted.append(f"{bundle.as_posix()} merge=ours")
+    for rel_bundle in ("dist/Unity_Workflow_Agent_Generator_bundle.md",
+                       "dist/Unity_Workflow_Agent_Generator_lite.md"):
+        try:
+            bundle = (KIT / rel_bundle).resolve().relative_to(root)
+        except ValueError:
+            bundle = None
+        if bundle is not None:
+            wanted.append(f"{bundle.as_posix()} merge=ours")
     missing = []
     for rule in wanted:
         attr_path = rule.split()[0].lstrip("/")

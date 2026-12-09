@@ -1,4 +1,4 @@
-"""Shared helpers for the workflow-pack tools (v1.4.0). Standard library only."""
+"""Shared helpers for the workflow-pack tools (v2.0.0). Standard library only."""
 import argparse
 import json
 import os
@@ -7,6 +7,10 @@ import subprocess
 import sys
 from datetime import date
 from pathlib import Path
+
+VERSION = "2.0.0"
+PACK_TOOLS = ("packlib.py", "validate_pack.py", "suspects.py", "context.py",
+              "verify_compile.py", "mcp_server.py", "scan_unity.py", "uwk.py")
 
 LABELS = {"source_verified", "serialized_verified", "execution_verified",
           "inferred", "proposed", "unknown"}

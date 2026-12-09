@@ -104,3 +104,35 @@ def emit(result):
         sys.stdout.write(result.stdout)
     if result.stderr:
         sys.stderr.write(result.stderr)
+
+
+def hint_suspects(repo, kit, pack):
+    """Print a non-blocking one-line hint if claims became suspect since snapshot."""
+    import json
+    index_file = Path(pack) / "index.json"
+    if not index_file.is_file():
+        return
+    try:
+        index = json.loads(index_file.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, json.JSONDecodeError):
+        return
+    rev = (index.get("snapshot") or {}).get("revision") if isinstance(index, dict) else None
+    if not rev:
+        return
+    suspects_tool = find_tool(repo, kit, "suspects.py")
+    if not suspects_tool:
+        return
+    res = run_python(suspects_tool, repo, "--pack", pack, "--since-index", "--json", "--no-references")
+    if res.returncode != 0 or not res.stdout:
+        return
+    try:
+        data = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return
+    count = len(data.get("direct") or {}) + len(data.get("transitive") or {})
+    if count > 0:
+        try:
+            pack_rel = Path(pack).resolve().relative_to(Path(repo).resolve()).as_posix()
+        except ValueError:
+            pack_rel = "docs/ai-workflow"
+        print(f"uwk: {count} suspect claim(s) since snapshot; run: python {pack_rel}/tools/uwk.py refresh .")

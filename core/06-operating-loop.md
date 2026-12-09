@@ -81,7 +81,7 @@ Use the project's existing supported runners and build entry points. Before pres
 Choose the smallest meaningful set:
 
 - diff, reference, serialized-identity, and assembly-boundary integrity;
-- compilation/import (a textual C# review or an external compiler is not equivalent to Unity compilation; `tools/verify_compile.py` gives a fast filtered `dotnet build` signal, not a Unity import);
+- compilation/import (a textual C# review or an external compiler is not equivalent to Unity compilation; `tools/uwk.py compile` / `tools/verify_compile.py` gives a fast filtered `dotnet build` signal on `.slnx`/`.sln`/`.csproj`, not a Unity import);
 - affected tests and behavior-focused regression tests for changed logic;
 - real input/scene/tool interaction for integration claims;
 - lifecycle, failure, restore, network, or platform cases raised by the change;

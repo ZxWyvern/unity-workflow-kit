@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.0.0
+
+Automatic discovery, deep token-diet, and stronger Unity 6 grounding:
+
+- **Automatic scan & bootstrap (`tools/scan_unity.py`)**: inspects `ProjectVersion.txt`, `Packages/manifest.json`, `EditorBuildSettings.asset`, `.asmdef`, `.slnx`/`.sln`, `Temp/UnityLockfile`, and VCS to emit a grounded digest or bootstrap a valid starter pack (`--init`) without inventing runtime/gameplay claims.
+- **Unified CLI (`tools/uwk.py`)**: single entrypoint with `scan`, `init`, `context`, `refresh`, `check`, `compile`, and `handoff` subcommands.
+- **Deep token-diet (`tools/context.py`)**: `RectTransform` UI hierarchy, `PrefabInstance` overrides, `.asset` ScriptableObject summaries, identity-transform elision, cross-asset GUID resolution, `--filter <term>`, C# line ranges (`// L10-L20`), `--public-only`, `--compact`, multi-file `--file`, `--symbol` search, `--stats`, and exit-2 section breakdown.
+- **Stronger grounding**: `verify_compile.py` supports Unity 6 `.slnx` solutions and `Temp/UnityLockfile`; `validate_pack.py` recognizes `Packages/` and `Library/PackageCache/` GUIDs, checks `EditorSettings.asset` serialization mode, and adds `--verbose`, `--fix-index`, `--project`, `--json`; `suspects.py` adds serialized `.unity`/`.prefab`/`.asset` GUID reference scanning, `--since-index`, and Plastic SCM (`cm`) fallback.
+- **8-tool MCP server (`tools/mcp_server.py`)**: adds `uwk_scan_project`, `uwk_init_pack`, `uwk_verify_compile`, and `uwk_search_symbols` alongside enhanced `uwk_get_context`, `uwk_find_suspects`, `uwk_validate`, and `uwk_save_handoff`.
+- **Dual bundles (`tools/bundle.py`)**: generates both the full bundle and `dist/Unity_Workflow_Agent_Generator_lite.md` (~80% smaller, no tool source).
+
 ## v1.4.0
 
 Multi-user, multi-agent, and token-diet release:

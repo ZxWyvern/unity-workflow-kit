@@ -10,7 +10,7 @@ Give your coding agent a small, project-specific guide to your Unity project. It
 
 [Bahasa Indonesia](README.id.md) · [Usage guide](docs/USAGE.md) · [Contributing](CONTRIBUTING.md)
 
-**v1.4.0 beta.** Local Python tools are tested; generation quality and token usage across real projects and AI hosts still need field reports. Not affiliated with Unity Technologies.
+**v2.0.0.** Automatic project discovery & bootstrap (`uwk.py`), token-lean scene/UI/SO/C# inspection (`context.py`), `.slnx`/package-aware grounding, and an 8-tool MCP server. Python 3.9+ stdlib only. Not affiliated with Unity Technologies.
 
 ## Start with one prompt
 
@@ -26,7 +26,7 @@ The agent discovers the project, creates a Compact pack, or refreshes the existi
 
 Python 3.9+ runs the local helpers, using only the standard library. If Python is unavailable, the agent follows the documented manual procedure and reports that the validator was not run. Add `_ai-generator/` to your project's `.gitignore` if you do not want to commit the kit.
 
-**Chat with uploads only:** attach a project export and the [full bundle](dist/Unity_Workflow_Agent_Generator_bundle.md), then ask it to set up the workflow. The bundle includes tool source and costs more input context. Directory mode is the recommended path for agents with filesystem access.
+**Chat with uploads only:** attach a project export and the [lite bundle](dist/Unity_Workflow_Agent_Generator_lite.md) (instructions/contracts only, ~80% smaller) or the [full bundle](dist/Unity_Workflow_Agent_Generator_bundle.md) (includes all tool source). Directory mode is recommended for agents with filesystem access.
 
 ## What keeps context small
 
@@ -69,13 +69,15 @@ Read AGENTS.md and docs/ai-workflow/agent.md. Implement: <your task>.
 Load only the relevant route and dependencies. Report checks run and not run.
 ```
 
-The agent can list and select routes locally:
+The agent can run the unified `uwk.py` CLI locally:
 
 ```bash
-python docs/ai-workflow/tools/context.py .
-python docs/ai-workflow/tools/context.py . --route R-001
-python docs/ai-workflow/tools/context.py . --file Assets/Scripts/Game/Health.cs
-python docs/ai-workflow/tools/context.py . --file Assets/Scenes/Dev.unity
+python docs/ai-workflow/tools/uwk.py scan .
+python docs/ai-workflow/tools/uwk.py context . --route R-001 --compact
+python docs/ai-workflow/tools/uwk.py context . --file Assets/Scripts/Game/Health.cs --public-only
+python docs/ai-workflow/tools/uwk.py context . --file Assets/Scenes/Dev.unity --filter Player
+python docs/ai-workflow/tools/uwk.py context . --symbol TakeDamage
+python docs/ai-workflow/tools/uwk.py check . --compile
 ```
 
 Route IDs come from your generated pack. Repeat `--route` for a task spanning routes. The default output ceiling is 16,000 characters; oversized output fails explicitly instead of silently dropping evidence. Read the canonical blocks or raise `--max-chars` when needed.

@@ -7,20 +7,20 @@ Before delivery, validate the generated workflow pack itself. This is separate f
 If shell access exists, run:
 
 ```bash
-python <pack_dir>/tools/validate_pack.py <repo_root> <pack_dir>
+python <pack_dir>/tools/uwk.py check <repo_root> --pack <pack_dir>
 ```
 
-Copy `tools/packlib.py`, `tools/validate_pack.py`, `tools/suspects.py`, `tools/context.py`, `tools/verify_compile.py`, and `tools/mcp_server.py` into `<pack_dir>/tools/` first (the tools import `packlib.py`). For self-contained hook installation, also copy `tools/install_hooks.py` and `scripts/hooks/`; otherwise run the installer from the kit. Fix every validator error. Warnings require review and either correction or an explicit reason in the README (Compact: handoff limits). If no shell is available, perform the same checks by reading and say the validator was not executed.
+Copy `tools/packlib.py`, `tools/validate_pack.py`, `tools/suspects.py`, `tools/context.py`, `tools/verify_compile.py`, `tools/mcp_server.py`, `tools/scan_unity.py`, and `tools/uwk.py` into `<pack_dir>/tools/` first (the tools import `packlib.py`). For self-contained hook installation, also copy `tools/install_hooks.py` and `scripts/hooks/`; otherwise run the installer from the kit. Fix every validator error. Warnings require review and either correction or an explicit reason in the README (Compact: handoff limits). If no shell is available, perform the same checks by reading and say the validator was not executed.
 
-The validator checks mechanics: IDs, formats, status vocabulary, increment-to-matrix coupling, cited paths and symbols, size limits, placeholder leftovers, sharded session names, Unity `.meta` coverage, duplicate/broken GUIDs, and documented project paths. It cannot prove that claims are true.
+The validator checks mechanics: IDs, formats, status vocabulary, increment-to-matrix coupling, cited paths and symbols, size limits, placeholder leftovers, sharded session names, Unity `.meta` coverage (recognizing `Packages/` and `Library/PackageCache/` GUIDs), duplicate/broken GUIDs, and documented project paths. It cannot prove that claims are true.
 
-For a source-level compile signal when `dotnet` and a `.sln`/`.csproj` exist:
+For a source-level compile signal when `dotnet` and a `.slnx`/`.sln`/`.csproj` exist:
 
 ```bash
-python <pack_dir>/tools/verify_compile.py <repo_root> [--project <solution>]
+python <pack_dir>/tools/uwk.py compile <repo_root> [--project <solution>]
 ```
 
-It prints only `CS####` diagnostics and a `COMPILE_STATUS:` line. A missing project or `dotnet` is `NOT_RUN`, not a passing check. This does not replace Unity import, editor, or player verification.
+It prints only `CS####` diagnostics and a `COMPILE_STATUS:` line (and records `Temp/UnityLockfile` presence in `--json`). A missing project or `dotnet` is `NOT_RUN`, not a passing check. This does not replace Unity import, editor, or player verification.
 
 ## Manual validation
 

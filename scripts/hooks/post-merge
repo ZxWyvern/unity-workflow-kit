@@ -14,11 +14,14 @@ def main():
     pack = C.pack_dir(repo)
     if not pack:
         return 0
-    packlib = C.find_tool(repo, C.find_kit(repo), "packlib.py")
+    kit = C.find_kit(repo)
+    packlib = C.find_tool(repo, kit, "packlib.py")
     if not packlib:
         return 0
     result = C.run_python(packlib, "index", repo, "--pack", pack)
     C.emit(result)
+    if result.returncode == 0:
+        C.hint_suspects(repo, kit, pack)
     return result.returncode
 
 

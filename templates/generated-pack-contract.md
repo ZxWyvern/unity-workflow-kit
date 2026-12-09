@@ -15,7 +15,7 @@ Defines the project-specific pack produced by the generator. `tools/validate_pac
 | `README.md` | no | yes | yes |
 | `development-workflow.md` | no | yes | yes |
 | `contracts/*.md` | no | no | only relevant ones |
-| `tools/packlib.py`, `validate_pack.py`, `suspects.py`, `context.py`, `verify_compile.py`, `mcp_server.py` | copied | copied | copied |
+| `tools/packlib.py`, `validate_pack.py`, `suspects.py`, `context.py`, `verify_compile.py`, `mcp_server.py`, `scan_unity.py`, `uwk.py` | copied | copied | copied |
 
 ## Root `AGENTS.md`
 
@@ -46,7 +46,7 @@ Aim for 80 lines. Include the actual pack paths in this loading procedure:
 3. Read source and conditional contracts relevant to that task; check claim freshness first. If no route matches, trace the requested path and add a grounded route instead of forcing a match.
 4. If Python is unavailable, use `index.json` and read the selected route, referenced claims and their `deps:`, protected areas, and matrix checks directly. Do not load every document by default.
 
-`context.py` caps output at 16,000 characters by default. It exits with an explanation instead of silently truncating; split routes, read canonical blocks, or raise `--max-chars` when correctness needs more context. For source inspection, `--file` emits a C# skeleton or a condensed `.unity`/`.prefab` hierarchy; `--method` returns only the needed body. Characters are not an exact token count.
+`context.py` caps output at 16,000 characters by default. It exits with an explanation and section breakdown instead of silently truncating; split routes, read canonical blocks, use `--compact`/`--filter`/`--public-only`, or raise `--max-chars` when correctness needs more context. For source inspection, `--file` emits a C# skeleton with line ranges, a condensed `.unity`/`.prefab` hierarchy (`RectTransform` and `PrefabInstance` included), or a `.asset` ScriptableObject summary; `--method` returns only the needed body; `--symbol` finds declarations and references. Characters are not an exact token count.
 
 ## `project-context.md`
 

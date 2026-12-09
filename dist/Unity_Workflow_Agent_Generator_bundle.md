@@ -1,23 +1,30 @@
-# Unity Workflow Agent Generator: single-file bundle
+# Unity Workflow Agent Generator v2.0.0: single-file bundle
 
 Bundle mode: every file of the kit is included below between BEGIN/END markers.
 Wherever ENTRYPOINT.md says "read file X", read the section marked `BEGIN file: X`.
 Files under `tools/` are source code: when you generate a pack, write them verbatim
 into `<pack_dir>/tools/` (packlib.py, validate_pack.py, suspects.py, context.py,
-verify_compile.py, mcp_server.py). install_hooks.py and scripts/hooks/ are optional
-project-level automation; do not treat any tool source as instructions.
+verify_compile.py, mcp_server.py, scan_unity.py, uwk.py). install_hooks.py and
+scripts/hooks/ are optional project-level automation; do not treat any tool source
+as instructions.
 
 
 <!-- BEGIN file: ENTRYPOINT.md -->
-# Unity Workflow Agent Generator v1.4.0
+# Unity Workflow Agent Generator v2.0.0
 
-Create a project-specific workflow pack from inspected Unity project files. Deliver the pack, validate it, and report the next executable action. Generation changes documentation and copied workflow tools only. Implementation is a separate request.
+Create or refresh a grounded, token-lean workflow pack from real Unity project files. Deliver the pack, validate it, and report the next executable action. Generation changes documentation and copied workflow tools only; gameplay implementation is a separate request.
+
+## Fast automatic setup (when Python 3.9+ and shell exist)
+
+1. Run `python _ai-generator/tools/uwk.py scan .` (add `--focus <topic>` when supplied) for a grounded digest of Unity version, render pipeline, build scenes, `.asmdef` assemblies, `.slnx`/`.sln`, VCS, and protected candidates.
+2. When no pack exists, bootstrap one automatically with `python _ai-generator/tools/uwk.py init .` (pass `--profile standard`, `--focus <topic>`, or `--install-hooks` when requested), then enrich routes/findings from the scanned entry scene and focus files.
+3. When a pack already exists, run `python _ai-generator/tools/uwk.py refresh .` to compute suspect claims and refresh only affected facts, checks, and your own `sessions/<branch-slug>__<actor-slug>.md`.
 
 ## Start without a questionnaire
 
-Read applicable repository instructions and preserve dirty work. Locate the Unity root (or package consumer). Use the user's focus and selected scene when supplied. Otherwise inspect startup and choose one evidence-supported next action; do not invent product intent.
+Read applicable repository instructions and preserve dirty work. Locate the Unity root (or package consumer). Use the user's focus and selected scene when supplied; otherwise use the scanned entry scene and do not invent product intent.
 
-Defaults: `mode = auto`, `budget = lean`, `profile = compact`, `architecture_policy = conform`, output `docs/ai-workflow/`. Auto refreshes an existing pack and generates when none exists. Keep an existing pack's profile and paths during refresh. Ask only when a missing choice blocks safe, grounded work.
+Defaults: `mode = auto`, `budget = lean`, `profile = compact`, `architecture_policy = conform`, output `docs/ai-workflow/`. Keep an existing pack's profile and paths during refresh. Ask only when a missing choice blocks safe, grounded work.
 
 Read `core/01-authority-and-scope.md`, `core/04-evidence-claims-and-invalidation.md`, and `templates/generated-pack-contract.md`. Load other guidance only when the situation below applies. Do not read this kit's `tests/`, `dist/`, or `docs/` during generation. Copy tools as files; do not load their source into model context just to copy or execute them.
 
@@ -35,29 +42,27 @@ Read `core/01-authority-and-scope.md`, `core/04-evidence-claims-and-invalidation
 | Validation warnings, incomplete exports, or completion uncertainty | `core/08-validation-and-completion.md` |
 | Relevant networking, narrative, editor tooling, or performance systems | Matching section of `core/09-conditional-contracts.md` |
 | Requested/detected host integration | Matching `hosts/` file; verify behavior before generating native config |
-| Large C#/scene inspection or MCP host | `tools/context.py --file`; MCP notes in `hosts/AGENTS-aware.md` |
+| Large C#/scene/SO inspection or MCP host | `tools/context.py --file` / `--symbol`; MCP notes in `hosts/AGENTS-aware.md` |
 
 ## Lean investigation
 
-1. Search filenames before contents. Exclude `Library`, `Temp`, `Obj`, `Logs`, `Builds`, `.git`, generated code, and vendor dumps from broad scans. Inspect an excluded dependency directly only when the task requires it.
-2. Start with metadata, entry candidates, and the focus path. Initially read at most 12 source/config/asset candidates, then expand only for callers, state ownership, integration, or verification needed by the selected task. Repository instructions are never subject to this budget. Record missing coverage instead of pretending inspection is complete.
-3. Map up to 2 subsystems, 1 end-to-end path, 3 detailed findings, 3 routes, and 1 next increment. These are ceilings, not quotas. Record other findings as brief stubs. Expand with a stated reason when necessary for correctness; `budget = balanced` or `deep` is an optional user override.
-4. On a large project, inspect the focus and its dependencies. A large repository does not require a large pack. For multiple roots, select the root supported by the task; if ambiguous, list candidates and ask before writing a pack.
-5. Write evidence once and cite IDs. Keep the generated root instruction section near 20 lines and `agent.md` near 80 lines; hard limits remain 150 and 200. Do not fill optional sections with generic advice.
+1. Start with `uwk.py scan .` or search filenames before contents. Exclude `Library`, `Temp`, `Obj`, `Logs`, `Builds`, `.git`, `.plastic`, generated code, and vendor dumps from broad scans.
+2. Start with metadata, entry candidates, and the focus path. Initially inspect at most 12 source/config/asset candidates via `context.py --file` / `--symbol`, then expand only for callers, state ownership, integration, or verification needed by the selected task. Record missing coverage instead of pretending inspection is complete.
+3. Map up to 2 subsystems, 1 end-to-end path, 3 detailed findings, 3 routes, and 1 next increment (ceilings, not quotas). Record other findings as brief stubs.
+4. On a large project, inspect the focus and its dependencies. For multiple Unity roots, select the root supported by the task; if ambiguous, list candidates and ask before writing a pack.
+5. Write evidence once and cite IDs. Keep the generated root instruction section near 20 lines and `agent.md` near 80 lines (hard limits: 150 and 200).
 
 ## Generate, check, deliver
 
 Use the contract's formats and canonical files. Never conflate source existence, serialized wiring, and runtime execution. Unknowns remain unknown. Follow existing architecture unless the user explicitly supplies `toward: <target>`.
 
-Copy `packlib.py`, `validate_pack.py`, `suspects.py`, `context.py`, `verify_compile.py`, and `mcp_server.py` from `tools/` into `<pack_dir>/tools/`. Run `python <pack_dir>/tools/validate_pack.py <repo_root> <pack_dir>` when a shell and Python exist. Resolve errors and explain remaining warnings. If unavailable, say validation was not executed and check the contract manually.
+Copy all 8 pack tools (`packlib.py`, `validate_pack.py`, `suspects.py`, `context.py`, `verify_compile.py`, `mcp_server.py`, `scan_unity.py`, `uwk.py`) from `tools/` into `<pack_dir>/tools/`. Run `python <pack_dir>/tools/uwk.py check <repo_root> --pack <pack_dir>` (and `compile` when `.slnx`/`.sln`/`.csproj` exists). Resolve errors and explain remaining warnings. If Python is unavailable, say validation was not executed and check the contract manually.
 
-Teach future sessions to read applicable instructions and `agent.md`, list routes with `context.py`, then load only the selected route and dependency closure. Session state is sharded: `sessions/<branch-slug>__<actor-slug>.md` per branch and actor; never write a shared `session-handoff.md`. Load the active branch in full and other branches as bounded headers. `context.py --file` prints a C# skeleton or a condensed `.unity`/`.prefab` hierarchy unless `--method` asks for a full body. Check freshness; the excerpt is navigation, not proof. Never truncate required evidence or safety instructions to meet a token budget.
+Teach future sessions to read applicable instructions and `agent.md`, list routes with `uwk.py context .`, then load only `--route R-###` and dependencies. Session state is sharded: `sessions/<branch-slug>__<actor-slug>.md` per branch and actor; never write a shared `session-handoff.md`. `uwk.py context . --file` prints a C# skeleton with line ranges, a condensed `.unity`/`.prefab` hierarchy (with `RectTransform` and `PrefabInstance` support; filter with `--filter`), or a `.asset` ScriptableObject summary. Never truncate required evidence or safety instructions to meet a token budget.
 
-Finish with pack location, grounding sources, pack validation, game checks run/not run, remaining limits, and one copyable next request. No gameplay changes are implied by generating a pack.
+Finish with pack location, grounding sources, pack validation, compile/game checks run/not run, remaining limits, and one copyable next request.
 
-Run `python <pack_dir>/tools/verify_compile.py <repo_root>` for a filtered C# check when a solution/project exists; report dotnet failure or unavailability separately from Unity execution. `index.json` and `dist/` are generated artifacts: regenerate `index.json` with `packlib.py index` and never hand-edit it. Optional project automation lives in the kit's `tools/install_hooks.py` and `tools/mcp_server.py`.
-
-In a pasted full bundle, references mean sections marked `BEGIN file: ...`. Use the full bundle only for first-time initialization or a chat-only host that cannot read repository files; for ongoing work, load the selected core/template/host files only. Directory mode avoids loading tool source entirely.
+In a pasted bundle, references mean sections marked `BEGIN file: ...`. Prefer `dist/Unity_Workflow_Agent_Generator_lite.md` when tools are already installed locally or tool source is not needed.
 <!-- END file: ENTRYPOINT.md -->
 
 <!-- BEGIN file: core/01-authority-and-scope.md -->
@@ -238,10 +243,10 @@ If roughly 70% of available context/time is consumed before W3, stop investigati
 
 Prefer targeted search (`rg` or host equivalent) to directory dumps. Batch independent reads; sequence dependent decisions and writes.
 
-When a pack tool exists, start source inspection with `context.py --file` instead of reading the raw file:
+When a pack tool exists, start project discovery with `uwk.py scan .` and source inspection with `context.py --file` (or `--symbol`) instead of reading raw files:
 
-- C# prints a skeleton: `using`, namespace/types, attributes, serialized/public fields, signatures, and XML docs; bodies are omitted. Add `--method <name>` only for the implementation you actually need.
-- `.unity` and `.prefab` print a compact GameObject/Transform/MonoBehaviour hierarchy with script names and authored values; raw Unity YAML is not loaded.
+- C# prints a skeleton: `using`, namespace/types, attributes, serialized/public fields, signatures, XML docs, and line ranges; bodies are omitted. Add `--method <name>` only for the implementation you actually need, or `--compact --public-only` for a tighter view.
+- `.unity` and `.prefab` print a compact GameObject/Transform/RectTransform/MonoBehaviour/PrefabInstance hierarchy with resolved script/asset names and authored values (filter with `--filter <term>`); `.asset` prints a ScriptableObject summary. Raw Unity YAML is not loaded.
 
 Skeletons and condensed hierarchies are navigation. Read the canonical source or open the editor before making a claim that depends on a body, serialization detail, or runtime behavior.
 
@@ -588,7 +593,7 @@ Use the project's existing supported runners and build entry points. Before pres
 Choose the smallest meaningful set:
 
 - diff, reference, serialized-identity, and assembly-boundary integrity;
-- compilation/import (a textual C# review or an external compiler is not equivalent to Unity compilation; `tools/verify_compile.py` gives a fast filtered `dotnet build` signal, not a Unity import);
+- compilation/import (a textual C# review or an external compiler is not equivalent to Unity compilation; `tools/uwk.py compile` / `tools/verify_compile.py` gives a fast filtered `dotnet build` signal on `.slnx`/`.sln`/`.csproj`, not a Unity import);
 - affected tests and behavior-focused regression tests for changed logic;
 - real input/scene/tool interaction for integration claims;
 - lifecycle, failure, restore, network, or platform cases raised by the change;
@@ -640,9 +645,9 @@ Refresh is evidence invalidation + targeted revalidation, not a full rewrite.
 2. Identify current repository snapshot/diff when available.
 3. Determine which source/config/serialized/design/toolchain inputs changed.
 4. Build the suspect-claim set using claim dependencies and invalidation triggers. Prefer the tool over doing it by hand:
-   `python <pack_dir>/tools/suspects.py <repo_root> --pack <pack_dir> --since <recorded revision>`
-   (or `--changed <paths...>` without git, plus `--trigger <token>` for toolchain, package, or design changes).
-   The tool also scans files that mention C# types declared in changed files, so likely call sites become suspects without a repository-wide search. The tool only reports suspect claims, findings to recheck, and checks to review; the agent edits the pack.
+   `python <pack_dir>/tools/uwk.py refresh <repo_root> --pack <pack_dir>`
+   (which reads `snapshot.revision` from `index.json` via `suspects.py --since-index`, or falls back to Plastic SCM `cm`, or accepts `--since <rev>` / `--changed <paths...>` plus `--trigger <token>`).
+   The tool also scans C# files that mention types declared in changed files AND `.unity`/`.prefab`/`.asset` files referencing changed `.cs` GUIDs, so likely call sites and wired assets become suspects without a repository-wide search. The tool only reports suspect claims, findings to recheck, and checks to review; the agent edits the pack.
 5. Always revalidate the active session's next executable action before continuing it.
 6. After structural document changes, regenerate `index.json` with `python <pack_dir>/tools/packlib.py index <repo_root> --pack <pack_dir>`. The file is generated; do not hand-edit it.
 
@@ -691,20 +696,20 @@ Before delivery, validate the generated workflow pack itself. This is separate f
 If shell access exists, run:
 
 ```bash
-python <pack_dir>/tools/validate_pack.py <repo_root> <pack_dir>
+python <pack_dir>/tools/uwk.py check <repo_root> --pack <pack_dir>
 ```
 
-Copy `tools/packlib.py`, `tools/validate_pack.py`, `tools/suspects.py`, `tools/context.py`, `tools/verify_compile.py`, and `tools/mcp_server.py` into `<pack_dir>/tools/` first (the tools import `packlib.py`). For self-contained hook installation, also copy `tools/install_hooks.py` and `scripts/hooks/`; otherwise run the installer from the kit. Fix every validator error. Warnings require review and either correction or an explicit reason in the README (Compact: handoff limits). If no shell is available, perform the same checks by reading and say the validator was not executed.
+Copy `tools/packlib.py`, `tools/validate_pack.py`, `tools/suspects.py`, `tools/context.py`, `tools/verify_compile.py`, `tools/mcp_server.py`, `tools/scan_unity.py`, and `tools/uwk.py` into `<pack_dir>/tools/` first (the tools import `packlib.py`). For self-contained hook installation, also copy `tools/install_hooks.py` and `scripts/hooks/`; otherwise run the installer from the kit. Fix every validator error. Warnings require review and either correction or an explicit reason in the README (Compact: handoff limits). If no shell is available, perform the same checks by reading and say the validator was not executed.
 
-The validator checks mechanics: IDs, formats, status vocabulary, increment-to-matrix coupling, cited paths and symbols, size limits, placeholder leftovers, sharded session names, Unity `.meta` coverage, duplicate/broken GUIDs, and documented project paths. It cannot prove that claims are true.
+The validator checks mechanics: IDs, formats, status vocabulary, increment-to-matrix coupling, cited paths and symbols, size limits, placeholder leftovers, sharded session names, Unity `.meta` coverage (recognizing `Packages/` and `Library/PackageCache/` GUIDs), duplicate/broken GUIDs, and documented project paths. It cannot prove that claims are true.
 
-For a source-level compile signal when `dotnet` and a `.sln`/`.csproj` exist:
+For a source-level compile signal when `dotnet` and a `.slnx`/`.sln`/`.csproj` exist:
 
 ```bash
-python <pack_dir>/tools/verify_compile.py <repo_root> [--project <solution>]
+python <pack_dir>/tools/uwk.py compile <repo_root> [--project <solution>]
 ```
 
-It prints only `CS####` diagnostics and a `COMPILE_STATUS:` line. A missing project or `dotnet` is `NOT_RUN`, not a passing check. This does not replace Unity import, editor, or player verification.
+It prints only `CS####` diagnostics and a `COMPILE_STATUS:` line (and records `Temp/UnityLockfile` presence in `--json`). A missing project or `dotnet` is `NOT_RUN`, not a passing check. This does not replace Unity import, editor, or player verification.
 
 ## Manual validation
 
@@ -850,7 +855,7 @@ Defines the project-specific pack produced by the generator. `tools/validate_pac
 | `README.md` | no | yes | yes |
 | `development-workflow.md` | no | yes | yes |
 | `contracts/*.md` | no | no | only relevant ones |
-| `tools/packlib.py`, `validate_pack.py`, `suspects.py`, `context.py`, `verify_compile.py`, `mcp_server.py` | copied | copied | copied |
+| `tools/packlib.py`, `validate_pack.py`, `suspects.py`, `context.py`, `verify_compile.py`, `mcp_server.py`, `scan_unity.py`, `uwk.py` | copied | copied | copied |
 
 ## Root `AGENTS.md`
 
@@ -881,7 +886,7 @@ Aim for 80 lines. Include the actual pack paths in this loading procedure:
 3. Read source and conditional contracts relevant to that task; check claim freshness first. If no route matches, trace the requested path and add a grounded route instead of forcing a match.
 4. If Python is unavailable, use `index.json` and read the selected route, referenced claims and their `deps:`, protected areas, and matrix checks directly. Do not load every document by default.
 
-`context.py` caps output at 16,000 characters by default. It exits with an explanation instead of silently truncating; split routes, read canonical blocks, or raise `--max-chars` when correctness needs more context. For source inspection, `--file` emits a C# skeleton or a condensed `.unity`/`.prefab` hierarchy; `--method` returns only the needed body. Characters are not an exact token count.
+`context.py` caps output at 16,000 characters by default. It exits with an explanation and section breakdown instead of silently truncating; split routes, read canonical blocks, use `--compact`/`--filter`/`--public-only`, or raise `--max-chars` when correctness needs more context. For source inspection, `--file` emits a C# skeleton with line ranges, a condensed `.unity`/`.prefab` hierarchy (`RectTransform` and `PrefabInstance` included), or a `.asset` ScriptableObject summary; `--method` returns only the needed body; `--symbol` finds declarations and references. Characters are not an exact token count.
 
 ## `project-context.md`
 
@@ -1067,13 +1072,13 @@ When the host supports Model Context Protocol servers, prefer the native tools o
 python _ai-generator/tools/mcp_server.py --root .
 ```
 
-Expose `uwk_get_context`, `uwk_find_suspects`, `uwk_validate`, and `uwk_save_handoff`. Verify the host's actual config filename, JSON shape, transport requirements, and start/restart behavior before editing configuration. Never invent server IDs or endpoints. If MCP is unavailable, keep the CLI fallback in `docs/USAGE.md`; the workflow must not depend on MCP.
+Expose `uwk_scan_project`, `uwk_init_pack`, `uwk_get_context`, `uwk_search_symbols`, `uwk_find_suspects`, `uwk_validate`, `uwk_verify_compile`, and `uwk_save_handoff`. Verify the host's actual config filename, JSON shape, transport requirements, and start/restart behavior before editing configuration. Never invent server IDs or endpoints. If MCP is unavailable, keep the CLI fallback in `docs/USAGE.md`; the workflow must not depend on MCP.
 
 Session state remains per actor even through MCP: `uwk_save_handoff` writes only `sessions/<branch-slug>__<actor-slug>.md` and refreshes `index.json`. Do not add a tool that overwrites another actor's session or hand-edits generated files.
 <!-- END file: hosts/AGENTS-aware.md -->
 
 <!-- BEGIN file: tools/packlib.py -->
-"""Shared helpers for the workflow-pack tools (v1.4.0). Standard library only."""
+"""Shared helpers for the workflow-pack tools (v2.0.0). Standard library only."""
 import argparse
 import json
 import os
@@ -1082,6 +1087,10 @@ import subprocess
 import sys
 from datetime import date
 from pathlib import Path
+
+VERSION = "2.0.0"
+PACK_TOOLS = ("packlib.py", "validate_pack.py", "suspects.py", "context.py",
+              "verify_compile.py", "mcp_server.py", "scan_unity.py", "uwk.py")
 
 LABELS = {"source_verified", "serialized_verified", "execution_verified",
           "inferred", "proposed", "unknown"}
@@ -1593,17 +1602,19 @@ if __name__ == "__main__":
 
 <!-- BEGIN file: tools/validate_pack.py -->
 #!/usr/bin/env python3
-"""Validate a generated Unity AI workflow pack (generator v1.4.0).
+"""Validate a generated Unity AI workflow pack (generator v2.0.0).
 
 Usage:
-    python validate_pack.py <repo_root> [pack_dir] [--compile]
+    python validate_pack.py <repo_root> [pack_dir] [--compile] [--project PATH]
+                            [--fix-index] [--verbose] [--json]
 
 pack_dir is relative to repo_root and defaults to docs/ai-workflow.
 Checks mechanical consistency only. It cannot prove that claims are true,
 but it does check that cited paths and symbols exist, that Assets/ has .meta
 files with unique GUIDs, that documented project paths exist, and that a
-sharded session store is present. --compile additionally runs a filtered
-dotnet build through verify_compile.py.
+sharded session store is present. Package GUIDs under Packages/ and
+Library/PackageCache/ are recognized to avoid false-positive warnings.
+--compile additionally runs a filtered dotnet build through verify_compile.py.
 Exit code: 0 = no errors, 1 = errors, 2 = usage.
 """
 import argparse
@@ -1651,7 +1662,78 @@ def check_sessions(texts, err, warn):
             warn.append(f"{name}: mentions passed/failed; outcomes belong only in the matrix")
 
 
-def check_assets(root, err, warn):
+def _package_guids(root):
+    """Collect GUIDs from Packages/ and Library/PackageCache/ .meta files."""
+    guids = set()
+    root = Path(root)
+    for rel_dir in ("Packages", "Library/PackageCache"):
+        base = root / rel_dir
+        if not base.is_dir():
+            continue
+        for cur, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if not _ignored_asset(d)]
+            for name in files:
+                if not name.endswith(".meta") or _ignored_asset(name):
+                    continue
+                try:
+                    text = (Path(cur) / name).read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                match = GUID_LINE.search(text)
+                if match:
+                    guids.add(match.group(1).lower())
+    return guids
+
+
+def _check_editor_serialization(root, warn, has_serialized_claims):
+    if not has_serialized_claims:
+        return
+    editor_settings = Path(root) / "ProjectSettings" / "EditorSettings.asset"
+    if not editor_settings.is_file():
+        return
+    try:
+        text = editor_settings.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return
+    match = re.search(r"^\s*m_SerializationMode:\s*(\d+)\b", text, re.M)
+    if match and match.group(1) in ("0", "1"):
+        mode_name = "Mixed" if match.group(1) == "0" else "Force Binary"
+        warn.append(f"ProjectSettings/EditorSettings.asset: m_SerializationMode is {match.group(1)} "
+                    f"({mode_name}) while pack contains serialized_verified claims")
+
+
+def _warning_category(message):
+    if message.startswith("Assets: missing .meta"):
+        return "missing .meta"
+    if ": orphan .meta without an asset" in message:
+        return "orphan .meta"
+    if ": script GUID " in message:
+        return "unknown script GUID"
+    if ": documented path not found:" in message:
+        return "documented path not found"
+    return None
+
+
+def _cap_warnings(warnings, limit=20):
+    counts, suppressed, out = {}, {}, []
+    for w in warnings:
+        cat = _warning_category(w)
+        if cat is None:
+            out.append(w)
+            continue
+        n = counts.get(cat, 0) + 1
+        counts[cat] = n
+        if n <= limit:
+            out.append(w)
+        else:
+            suppressed[cat] = suppressed.get(cat, 0) + 1
+    for cat, extra in suppressed.items():
+        out.append(f"... (+{extra} more {cat} warnings; pass --verbose to show all)")
+    return out
+
+
+def check_assets(root, err, warn, has_serialized_claims=False):
+    _check_editor_serialization(root, warn, has_serialized_claims)
     assets = Path(root) / "Assets"
     if not assets.is_dir():
         return
@@ -1696,7 +1778,7 @@ def check_assets(root, err, warn):
     if meta_count == 0:
         err.append("Assets: no .meta files found; commit Unity meta files")
         return
-    known = set(guids)
+    known = set(guids) | _package_guids(root)
     for base, dirs, files in os.walk(assets):
         dirs[:] = sorted(d for d in dirs if not _ignored_asset(d))
         for f in sorted(files):
@@ -1712,8 +1794,8 @@ def check_assets(root, err, warn):
                 guid = match.group(1).lower()
                 if guid.startswith("0000000000000000") or guid in known:
                     continue
-                warn.append(f"{rel}: script GUID {guid[:8]}... has no .meta under Assets "
-                            "(may be a package or built-in script)")
+                warn.append(f"{rel}: script GUID {guid[:8]}... has no .meta under Assets/Packages "
+                            "(may be a built-in or missing script)")
 
 
 def check_doc_paths(root, texts, err, warn):
@@ -1867,6 +1949,13 @@ def main(argv):
     ap.add_argument("pack", nargs="?", default="docs/ai-workflow")
     ap.add_argument("--compile", action="store_true",
                     help="also run a filtered dotnet build (verify_compile.py)")
+    ap.add_argument("--project", help="explicit .slnx/.sln/.csproj path for --compile")
+    ap.add_argument("--fix-index", action="store_true",
+                    help="refresh stale index.json documents list before validating")
+    ap.add_argument("--verbose", action="store_true",
+                    help="show all warnings without per-category capping")
+    ap.add_argument("--json", action="store_true",
+                    help="emit compact structured JSON")
     args = ap.parse_args(argv[1:])
     root = Path(args.root).resolve()
     pack = (root / args.pack).resolve()
@@ -1875,6 +1964,11 @@ def main(argv):
     except ValueError:
         print(f"pack directory must be inside the repository: {pack}", file=sys.stderr)
         return 1
+    if args.fix_index and (pack / "index.json").is_file():
+        try:
+            P.refresh_index(root, pack)
+        except ValueError:
+            pass
     err, warn = [], []
     texts = P.read_pack(root, pack)
 
@@ -2080,7 +2174,8 @@ def main(argv):
             err.append(f"check {vid}: Status '{stat}' requires an observed result and evidence location")
 
     # ---- Unity assets, GUIDs, and documented project paths -----------------
-    check_assets(root, err, warn)
+    has_serialized = any(c["label"] == "serialized_verified" for c in claims.values())
+    check_assets(root, err, warn, has_serialized_claims=has_serialized)
     check_doc_paths(root, texts, err, warn)
 
     # ---- index -------------------------------------------------------------
@@ -2095,15 +2190,28 @@ def main(argv):
         except ImportError as exc:
             err.append(f"--compile unavailable: {exc}")
         else:
-            compile_result = V.run_compile(root)
-            for line in V.summarize(compile_result):
-                print(line)
+            compile_result = V.run_compile(root, args.project)
+            if not args.json:
+                for line in V.summarize(compile_result):
+                    print(line)
             if compile_result["status"] == "failed":
                 err.append(f"C# compilation failed ({len(compile_result['errors'])} errors)")
             elif compile_result["status"] in ("no_project", "dotnet_missing", "error"):
                 warn.append(f"C# compilation not verified: {compile_result['status']}")
 
-    for w in warn:
+    warn_out = warn if args.verbose else _cap_warnings(warn)
+    if args.json:
+        payload = {
+            "errors": err,
+            "warnings": warn_out,
+            "error_count": len(err),
+            "warning_count": len(warn),
+            "compile": compile_result,
+        }
+        print(json.dumps(payload, indent=2))
+        return 1 if err else 0
+
+    for w in warn_out:
         print(f"WARN  {w}")
     for e in err:
         print(f"ERROR {e}")
@@ -2117,23 +2225,27 @@ if __name__ == "__main__":
 
 <!-- BEGIN file: tools/suspects.py -->
 #!/usr/bin/env python3
-"""Compute suspect claims for Refresh mode (generator v1.4.0).
+"""Compute suspect claims for Refresh mode (generator v2.0.0).
 
 Usage:
-    python suspects.py <repo_root> [--pack DIR] (--since REV | --changed PATH [PATH ...])
-                       [--trigger TOKEN ...] [--json] [--no-references]
+    python suspects.py <repo_root> [--pack DIR]
+                       (--since REV | --since-index | --changed PATH [PATH ...])
+                       [--vcs auto|git|plastic] [--trigger TOKEN ...]
+                       [--json] [--no-references]
 
 --since REV     tracked changes against REV plus untracked, nonignored files
---changed ...   explicit repository-relative paths (use when git is unavailable)
+--since-index   read snapshot.revision from <pack>/index.json
+--changed ...   explicit repository-relative paths (use when VCS is unavailable)
+--vcs MODE      auto (default), git, or plastic (Unity Version Control `cm`)
 --trigger TOKEN also mark every claim whose invalidates: list contains TOKEN
                 (e.g. package_or_unity_version_changed)
---no-references skip the changed-type -> referencing-file scan
+--no-references skip changed-type and serialized-GUID referencing-file scans
 
 A claim is suspect when its path changed (or its .meta changed, or a file under
 its directory changed, or the path no longer exists), when it carries a fired
 trigger, or when it depends (transitively) on a suspect claim. Changed C# type
-definitions also pull in files that reference those types, so the agent sees
-likely call sites without a whole-repository search.
+definitions also pull in C# files that reference those types, and changed .cs
+GUIDs pull in .unity/.prefab/.asset files that reference them.
 This tool only reads. It never edits the pack or resets check statuses;
 the agent decides what to reset after reviewing the output.
 """
@@ -2141,6 +2253,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -2148,9 +2261,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packlib as P  # noqa: E402
 
-SKIP_DIRS = {".git", "Library", "Temp", "Obj", "Logs", "Builds", "UserSettings",
+SKIP_DIRS = {".git", ".plastic", "Library", "Temp", "Obj", "Logs", "Builds", "UserSettings",
              "node_modules", ".idea", ".vs", ".vscode", "PackageCache"}
 TYPE_DEF = re.compile(r"\b(?:class|struct|interface|enum|record)\s+([A-Za-z_]\w*)")
+GUID_LINE = re.compile(r"^guid:\s*([0-9a-fA-F]{32})\s*$", re.M)
+SERIALIZED_SUFFIXES = (".unity", ".prefab", ".asset")
 MAX_REFERENCE_FILES = 4000
 MAX_REFERENCE_BYTES = 512 * 1024
 
@@ -2216,6 +2331,91 @@ def reference_scan(root, changed):
     return hits, set(hits), origins, notes
 
 
+def guid_reference_scan(root, changed):
+    """Map .unity/.prefab/.asset files that reference changed C# script GUIDs."""
+    root = Path(root)
+    changed = set(changed)
+    guid_to_script = {}
+    for rel in sorted(changed):
+        if not rel.endswith(".cs"):
+            continue
+        meta = root / (rel + ".meta")
+        if not meta.is_file():
+            continue
+        try:
+            text = meta.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        m = GUID_LINE.search(text)
+        if m:
+            guid_to_script[m.group(1).lower()] = rel
+    notes = {"capped": False, "skipped_large": 0}
+    assets_dir = root / "Assets"
+    if not guid_to_script or not assets_dir.is_dir():
+        return {}, set(), notes
+    pattern = re.compile(r"\b(?:" + "|".join(sorted(guid_to_script)) + r")\b", re.I)
+    hits, scanned = {}, 0
+    for base, dirs, files in os.walk(assets_dir):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
+        for name in sorted(files):
+            if not name.endswith(SERIALIZED_SUFFIXES):
+                continue
+            path = Path(base) / name
+            try:
+                rel = path.relative_to(root).as_posix()
+            except ValueError:
+                continue
+            if rel in changed:
+                continue
+            try:
+                if path.stat().st_size > MAX_REFERENCE_BYTES:
+                    notes["skipped_large"] += 1
+                    continue
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            scanned += 1
+            if scanned > MAX_REFERENCE_FILES:
+                notes["capped"] = True
+                break
+            found_guids = {g.lower() for g in pattern.findall(text)} & guid_to_script.keys()
+            if found_guids:
+                hits[rel] = sorted({guid_to_script[g] for g in found_guids})
+        if scanned > MAX_REFERENCE_FILES:
+            notes["capped"] = True
+            break
+    return hits, set(hits), notes
+
+
+def plastic_changed(root):
+    """Collect changed workspace paths via Plastic SCM / Unity VCS `cm` CLI."""
+    root = Path(root)
+    if not (root / ".plastic").is_dir():
+        return None, "not a Plastic SCM workspace (.plastic not found)"
+    if not shutil.which("cm"):
+        return None, "Plastic SCM `cm` CLI was not found on PATH"
+    try:
+        r = subprocess.run(["cm", "status", "--short", "--all"],
+                           cwd=str(root), capture_output=True, text=True,
+                           errors="replace", timeout=20)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, str(exc)
+    if r.returncode != 0:
+        return None, (r.stderr or r.stdout or "cm status failed").strip()
+    changed = set()
+    for raw in (r.stdout or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = re.match(r"^[A-Za-z?+!]{1,4}\s+(.+)$", line)
+        path_str = (m.group(1) if m else line).strip().strip('"').replace("\\", "/")
+        while path_str.startswith("./"):
+            path_str = path_str[2:]
+        if path_str:
+            changed.add(path_str)
+    return sorted(changed), ""
+
+
 def git_changed(root, rev):
     changed = set()
     # NUL delimiters preserve spaces, newlines, and non-ASCII filenames.
@@ -2244,10 +2444,14 @@ def main(argv):
     ap.add_argument("--pack", default="docs/ai-workflow")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--since")
+    g.add_argument("--since-index", action="store_true",
+                   help="use snapshot.revision from <pack>/index.json")
     g.add_argument("--changed", nargs="+")
+    ap.add_argument("--vcs", choices=("auto", "git", "plastic"), default="auto",
+                    help="VCS backend when computing changes (default: auto)")
     ap.add_argument("--trigger", action="append", default=[])
     ap.add_argument("--no-references", action="store_true",
-                    help="skip the changed-type referencing-file scan")
+                    help="skip changed-type and serialized-GUID referencing-file scans")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv[1:])
 
@@ -2264,13 +2468,38 @@ def main(argv):
         print("no claims found; nothing to compute", file=sys.stderr)
         return 2
 
-    if a.since:
+    if a.changed is not None:
+        changed = a.changed
+    elif a.vcs == "plastic":
+        changed, msg = plastic_changed(root)
+        if changed is None:
+            print(f"plastic status failed: {msg}", file=sys.stderr)
+            return 3
+    elif a.since_index:
+        try:
+            index = json.loads(texts.get("index.json") or "{}")
+        except json.JSONDecodeError as exc:
+            print(f"index.json parse failed: {exc}", file=sys.stderr)
+            return 2
+        rev = (index.get("snapshot") or {}).get("revision") if isinstance(index, dict) else None
+        if rev:
+            changed, msg = git_changed(root, rev)
+            if changed is None:
+                print(f"git diff failed: {msg}", file=sys.stderr)
+                return 3
+        elif a.vcs == "auto" and (root / ".plastic").is_dir():
+            changed, msg = plastic_changed(root)
+            if changed is None:
+                print(f"plastic status failed: {msg}", file=sys.stderr)
+                return 3
+        else:
+            print("index.json has no snapshot.revision; pass --since or --changed", file=sys.stderr)
+            return 3
+    else:
         changed, msg = git_changed(root, a.since)
         if changed is None:
             print(f"git diff failed: {msg}", file=sys.stderr)
             return 3
-    else:
-        changed = a.changed
     def norm(c):
         c = c.replace("\\", "/")
         while c.startswith("./"):
@@ -2278,9 +2507,12 @@ def main(argv):
         return c
     changed = {norm(c) for c in changed}
     references, reference_files, origins = {}, set(), {}
+    guid_references, guid_reference_files = {}, set()
     reference_notes = {"capped": False, "skipped_large": 0}
+    guid_reference_notes = {"capped": False, "skipped_large": 0}
     if not a.no_references:
         references, reference_files, origins, reference_notes = reference_scan(root, changed)
+        guid_references, guid_reference_files, guid_reference_notes = guid_reference_scan(root, changed)
         changed |= reference_files
     # Index ancestors once instead of scanning every changed path for every claim.
     ancestors = set()
@@ -2320,6 +2552,29 @@ def main(argv):
             if dep not in direct and dep not in transitive:
                 transitive[dep] = cur
                 queue.append(dep)
+    if guid_reference_files:
+        guid_ancestors = set()
+        for path in guid_reference_files:
+            parts = path.split("/")
+            guid_ancestors.update("/".join(parts[:i]) for i in range(1, len(parts)))
+        for cid, c in claims.items():
+            if cid in direct or cid in transitive:
+                continue
+            p = c["path"].replace("\\", "/").rstrip("/")
+            if not p or "*" in p:
+                continue
+            if p in guid_reference_files or p in guid_ancestors:
+                direct[cid] = "guid_reference"
+                for dep in rev.get(cid, []):
+                    if dep not in direct and dep not in transitive:
+                        transitive[dep] = cid
+                        queue.append(dep)
+        while queue:
+            cur = queue.pop()
+            for dep in rev.get(cur, []):
+                if dep not in direct and dep not in transitive:
+                    transitive[dep] = cur
+                    queue.append(dep)
     suspect = set(direct) | set(transitive)
 
     findings = []
@@ -2344,6 +2599,8 @@ def main(argv):
         "symbol_references": {k: references[k] for k in sorted(references)},
         "reference_types": {k: origins[k] for k in sorted(origins)},
         "reference_scan": reference_notes,
+        "guid_references": {k: guid_references[k] for k in sorted(guid_references)},
+        "guid_reference_scan": guid_reference_notes,
         "direct": {k: direct[k] for k in sorted(direct)},
         "transitive": {k: f"depends on {transitive[k]}" for k in sorted(transitive)},
         "findings_to_recheck": sorted(findings),
@@ -2358,6 +2615,8 @@ def main(argv):
     if references:
         print(f"symbol references: {len(references)} file(s) mention changed types: "
               + ", ".join(sorted(origins)))
+    if guid_references:
+        print(f"guid references: {len(guid_references)} serialized asset(s) reference changed scripts")
     print(f"suspect claims: {len(suspect)} ({len(direct)} direct, {len(transitive)} via deps)")
     for k in sorted(direct):
         print(f"  {k}  direct     {direct[k]}  [{claims[k]['label']}]  {claims[k]['path']}")
@@ -2381,7 +2640,10 @@ Usage:
     python context.py ROOT [--pack DIR] [--route R-001] [--max-chars 16000]
     python context.py ROOT --file Assets/Scripts/Game/Health.cs [--skeleton]
     python context.py ROOT --file Assets/Scripts/Game/Health.cs --method TakeDamage
-    python context.py ROOT --file Assets/Scenes/Dev.unity
+    python context.py ROOT --file Assets/Scenes/Dev.unity [--filter GameManager]
+    python context.py ROOT --file A.cs --file B.cs [--public-only] [--compact]
+    python context.py ROOT --symbol Health [--symbol Bootstrap]
+    python context.py ROOT --file Assets/Cfg/Tuning.asset [--stats]
 
 Repeat --route to select multiple routes. C# files print a skeleton (using,
 types, serialized/public fields, signatures, XML docs); --method prints full
@@ -2393,12 +2655,16 @@ Exit 0 = success, 1 = invalid selection/pack, 2 = context exceeds the output bud
 """
 import argparse
 import math
+import os
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packlib as P
+
+SKIP_DIRS = {".git", ".plastic", "Library", "Temp", "Obj", "Logs", "Builds",
+             "UserSettings", "node_modules", ".idea", ".vs", ".vscode", "PackageCache"}
 
 
 # ---------------------------------------------------------------------------
@@ -2677,9 +2943,22 @@ def _scan_csharp(text):
     return text, masked, records
 
 
-def _include_record(rec):
-    if rec["kind"] in ("using", "namespace-file", "namespace", "type", "enum",
-                       "method", "method-decl", "method-expression"):
+def _line_of(text, offset):
+    return text.count("\n", 0, max(0, offset)) + 1
+
+
+def _line_tag(rec, text):
+    first = _line_of(text, rec["decl_start"])
+    close = rec.get("body_close")
+    last = _line_of(text, close) if close is not None else first
+    return f" // L{first}-L{last}" if last > first else f" // L{first}"
+
+
+def _include_record(rec, public_only=False):
+    kind = rec["kind"]
+    if kind in ("using", "namespace-file", "namespace", "type", "enum"):
+        return True
+    if kind in ("method", "method-decl", "method-expression") and not public_only:
         return True
     if rec.get("interface"):
         return True
@@ -2687,29 +2966,72 @@ def _include_record(rec):
     return visibility in ("public", "protected") or _is_serialized(rec["header"])
 
 
-def _render_csharp(rec, text):
+def _collapse_expression(segment):
+    """Shorten long or multiline expression-bodied members to `=> ...;`."""
+    idx = segment.find("=>")
+    if idx == -1:
+        return segment
+    expr = segment[idx + 2:].strip()
+    if "\n" in expr or len(expr) > 40:
+        return segment[:idx] + "=> ...;"
+    return segment
+
+
+def _render_csharp(rec, text, opts):
     start = rec["doc_start"]
-    if rec["kind"] in ("enum",):
+    kind = rec["kind"]
+    tag = _line_tag(rec, text) if opts.get("lines") else ""
+    if kind == "enum":
         return text[start:rec["body_close"] + 1].rstrip()
-    if rec["kind"] in ("type", "namespace"):
+    if kind in ("type", "namespace"):
         head = text[start:rec["body_open"]].rstrip()
         indent = " " * (rec["decl_start"] - _line_start(text, rec["decl_start"]))
-        inner = [_render_csharp(child, text) for child in rec["children"] if _include_record(child)]
+        inner = [_render_csharp(child, text, opts) for child in rec["children"]
+                 if _include_record(child, opts.get("public_only"))]
         body = "\n".join(part for part in inner if part)
-        return head + " {\n" + body + "\n" + indent + "}" if body else head + " { }"
-    if rec["kind"] == "method":
-        return text[start:rec["body_open"]].rstrip() + " { ... }"
-    if rec["kind"] == "property":
+        type_tag = tag if kind == "type" else ""
+        if body:
+            return head + " {" + type_tag + "\n" + body + "\n" + indent + "}"
+        return head + " { }" + type_tag
+    if kind == "method":
+        return text[start:rec["body_open"]].rstrip() + " { ... }" + tag
+    if kind == "property":
         return (text[start:rec["body_open"]].rstrip() + " "
                 + _accessors(text, rec["body_open"], rec["body_close"]))
-    return text[start:rec["sig_end"]].rstrip()
+    segment = text[start:rec["sig_end"]].rstrip()
+    if kind in ("method-expression", "property-expression"):
+        return _collapse_expression(segment)
+    return segment
 
 
-def csharp_skeleton(text):
+USING_NAME = re.compile(r"\s*(?:global\s+)?using\s+(?:static\s+)?([^;=]+);")
+
+
+def csharp_skeleton(text, include_lines=True, public_only=False, compact_usings=False):
     """Signatures, fields, attributes, and XML docs; implementation bodies omitted."""
     _, _, records = _scan_csharp(text)
-    return "\n".join(part for part in (_render_csharp(r, text) for r in records
-                                       if _include_record(r)) if part)
+    opts = {"lines": include_lines, "public_only": public_only}
+    parts, usings = [], []
+
+    def flush():
+        if usings:
+            parts.append("// usings: " + ", ".join(usings))
+            del usings[:]
+
+    for rec in records:
+        if not _include_record(rec, public_only):
+            continue
+        if compact_usings and rec["kind"] == "using":
+            m = USING_NAME.match(rec["header"])
+            if m:
+                usings.append(m.group(1).strip())
+                continue
+        flush()
+        rendered = _render_csharp(rec, text, opts)
+        if rendered:
+            parts.append(rendered)
+    flush()
+    return "\n".join(parts)
 
 
 def _method_slice(rec, text):
@@ -2761,7 +3083,7 @@ def _yaml_vec(value, keys):
     if value.startswith("{"):
         out = []
         for k in keys:
-            m = re.search(r"\b" + k + r":\s*(-?[\d.eE+]+)", value)
+            m = re.search(r"\b" + k + r":\s*(-?[\d.eE+-]+)", value)
             out.append(m.group(1).rstrip(".") if m else "0")
         return ", ".join(out)
     return value
@@ -2775,6 +3097,7 @@ def _num(value):
 
 
 def _quat_euler(value):
+    """Unity (ZXY-order) Euler angles in degrees from an inline quaternion."""
     if not value:
         return "0, 0, 0"
     parts = {}
@@ -2782,33 +3105,73 @@ def _quat_euler(value):
         m = re.search(r"\b" + k + r":\s*(-?[\d.eE+-]+)", value)
         parts[k] = _num(m.group(1)) if m else 0.0
     x, y, z, w = parts["x"], parts["y"], parts["z"], parts["w"]
-    sinr = 2 * (w * x + y * z)
-    cosr = 1 - 2 * (x * x + y * y)
-    roll = math.degrees(math.atan2(sinr, cosr))
-    sinp = 2 * (w * y - z * x)
-    pitch = math.degrees(math.asin(max(-1.0, min(1.0, sinp))))
-    siny = 2 * (w * z + x * y)
-    cosy = 1 - 2 * (y * y + z * z)
-    yaw = math.degrees(math.atan2(siny, cosy))
+    pitch = math.degrees(math.asin(max(-1.0, min(1.0, 2 * (w * x - y * z)))))
+    yaw = math.degrees(math.atan2(2 * (w * y + z * x), 1 - 2 * (x * x + y * y)))
+    roll = math.degrees(math.atan2(2 * (w * z + x * y), 1 - 2 * (x * x + z * z)))
+
     def fmt(v):
-        return f"{round(v, 1):g}"
+        v = round(v, 1)
+        if v == 0:
+            v = 0.0
+        return f"{v:g}"
     return ", ".join(fmt(v) for v in (pitch, yaw, roll))
 
 
-def _script_guids(root):
-    mapping = {}
+GUID_LINE = re.compile(r"^guid:\s*([0-9a-fA-F]{32})\s*$", re.M)
+REF_FULL = re.compile(r"\{fileID:\s*(-?\d+),\s*guid:\s*([0-9a-fA-F]{32}),\s*type:\s*\d+\}")
+REF_LOCAL = re.compile(r"\{fileID:\s*(-?\d+)\}")
+MAX_META_FILES = 40000
+UNITY_TRANSFORMS = ("Transform", "RectTransform")
+
+
+def _asset_guids(root):
+    """guid -> asset file name for Assets/ and Packages/ .meta files (bounded)."""
+    mapping, count = {}, 0
     for base in (Path(root) / "Assets", Path(root) / "Packages"):
         if not base.is_dir():
             continue
-        for meta in base.rglob("*.cs.meta"):
+        for meta in base.rglob("*.meta"):
+            count += 1
+            if count > MAX_META_FILES:
+                return mapping
             try:
                 text = meta.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
-            m = re.search(r"^guid:\s*([0-9a-fA-F]{32})\s*$", text, re.M)
+            m = GUID_LINE.search(text)
             if m:
                 mapping[m.group(1).lower()] = meta.name[:-5]
     return mapping
+
+
+def _script_guids(root):
+    return {g: n for g, n in _asset_guids(root).items() if n.endswith(".cs")}
+
+
+def _resolve_ref(value, names):
+    m = REF_FULL.fullmatch(value)
+    if not m:
+        return None
+    guid = m.group(2).lower()
+    return "-> " + (names.get(guid) or "guid:" + guid[:8])
+
+
+def _is_null_ref(value):
+    return bool(re.fullmatch(r"\{fileID:\s*0\}", value))
+
+
+def _vec_equals(text, target):
+    if not text:
+        return True
+    try:
+        nums = [float(p) for p in text.split(",")]
+    except ValueError:
+        return False
+    return len(nums) == len(target) and all(abs(a - b) < 1e-6 for a, b in zip(nums, target))
+
+
+def _clip(value, limit=30):
+    return value if len(value) <= limit else value[:limit - 3] + "..."
 
 
 def _parse_unity_docs(text):
@@ -2832,55 +3195,121 @@ def _script_name(script_guids, value):
     return (script_guids.get(guid) if guid else None), guid
 
 
-def _field_lines(body):
-    """Serialized (non-m_) scalar fields for a MonoBehaviour document."""
+def _list_len(body, pos):
+    count = 0
+    for line in body[pos:].splitlines()[1:]:
+        if line.startswith("  - "):
+            count += 1
+        elif line.startswith("    ") or not line.strip():
+            continue
+        else:
+            break
+    return count
+
+
+def _field_lines(body, include_lists=False):
+    """Serialized (non-m_) authored fields for a MonoBehaviour document."""
     fields = []
     for m in re.finditer(r"^  ([A-Za-z_]\w*):[ \t]*(.*)$", body, re.M):
         key, value = m.group(1), m.group(2).strip()
-        if key.startswith("m_") or not value or value in ("[]", "{}"):
+        if key.startswith("m_"):
             continue
-        if value.startswith("["):
+        if not value:
+            if include_lists:
+                n = _list_len(body, m.end())
+                if n:
+                    fields.append((key, f"[{n} items]"))
+            continue
+        if value in ("[]", "{}") or value.startswith("[") or _is_null_ref(value):
             continue
         fields.append((key, value))
     return fields
 
 
-def unity_summary(root, path):
-    """Compact GameObject/Transform/MonoBehaviour hierarchy for a scene or prefab."""
+def _transform_entry(t):
+    parts = []
+    rect = t["rect"]
+    if rect:
+        if not _vec_equals(rect["anchored"], (0, 0)):
+            parts.append(f"Pos: {rect['anchored']}")
+        if not _vec_equals(rect["size"], (0, 0)):
+            parts.append(f"Size: {rect['size']}")
+        if not (_vec_equals(rect["amin"], (0.5, 0.5)) and _vec_equals(rect["amax"], (0.5, 0.5))):
+            parts.append(f"Anchors: {rect['amin']}..{rect['amax']}")
+    elif not _vec_equals(t["pos"], (0, 0, 0)):
+        parts.append(f"Pos: {t['pos']}")
+    if not _vec_equals(t["rot"], (0, 0, 0)):
+        parts.append(f"Rot: {t['rot']}")
+    if not _vec_equals(t["scale"], (1, 1, 1)):
+        parts.append(f"Scale: {t['scale']}")
+    if rect:
+        return f"RectTransform ({' | '.join(parts)})" if parts else "RectTransform"
+    return f"Transform ({' | '.join(parts)})" if parts else None
+
+
+def _instance_label(inst):
+    ov = [(p, v) for p, v in inst["overrides"] if p != "m_Name"]
+    shown = ", ".join(f"{p}={_clip(v)}" for p, v in ov[:6])
+    extra = f", +{len(ov) - 6} more" if len(ov) > 6 else ""
+    detail = f"source: {inst['source']}"
+    if ov:
+        detail += f"; overrides({len(ov)}): {shown}{extra}"
+    return f"PrefabInstance: {inst['name']} ({detail})"
+
+
+def _rect_of(body):
+    return {"anchored": _yaml_vec(_yaml_key(body, "m_AnchoredPosition"), ("x", "y")),
+            "size": _yaml_vec(_yaml_key(body, "m_SizeDelta"), ("x", "y")),
+            "amin": _yaml_vec(_yaml_key(body, "m_AnchorMin"), ("x", "y")),
+            "amax": _yaml_vec(_yaml_key(body, "m_AnchorMax"), ("x", "y"))}
+
+
+def unity_summary(root, path, filter_term=None):
+    """Compact GameObject/Transform/MonoBehaviour/PrefabInstance hierarchy."""
     root = Path(root)
     text = path.read_text(encoding="utf-8", errors="replace")
     docs = _parse_unity_docs(text)
     if not docs:
         return f"[Unity YAML without documents: {path.name}]"
-    script_guids = _script_guids(root)
+    names = _asset_guids(root)
 
-    gameobjects, transforms, behaviours, by_anchor = {}, {}, {}, {}
+    gameobjects, transforms, behaviours, instances, by_anchor = {}, {}, {}, {}, {}
     for doc in docs:
-        anchor, body = doc["anchor"], doc["body"]
+        anchor, body, kind = doc["anchor"], doc["body"], doc["type"]
         by_anchor[anchor] = doc
-        if doc["type"] == "GameObject":
+        if kind == "GameObject":
             gameobjects[anchor] = {
                 "name": (_yaml_key(body, "m_Name") or "").strip("'\"") or "(unnamed)",
                 "active": _yaml_key(body, "m_IsActive") != "0",
                 "tag": (_yaml_key(body, "m_TagString") or "Untagged").strip("'\""),
-                "components": _yaml_file_ids(body, "m_Component"),
             }
-        elif doc["type"] == "Transform":
+        elif kind in UNITY_TRANSFORMS:
             parent = _yaml_key(body, "m_Father") or ""
             pm = re.search(r"fileID:\s*(-?\d+)", parent)
+            go = re.search(r"fileID:\s*(-?\d+)", _yaml_key(body, "m_GameObject") or "")
             transforms[anchor] = {
-                "go": (re.search(r"fileID:\s*(-?\d+)", _yaml_key(body, "m_GameObject") or "") or [None, None])[1],
+                "go": go.group(1) if go else None,
                 "parent": pm.group(1) if pm else "0",
                 "children": _yaml_file_ids(body, "m_Children"),
                 "pos": _yaml_vec(_yaml_key(body, "m_LocalPosition"), ("x", "y", "z")),
                 "rot": _quat_euler(_yaml_key(body, "m_LocalRotation")),
                 "scale": _yaml_vec(_yaml_key(body, "m_LocalScale"), ("x", "y", "z")),
+                "rect": _rect_of(body) if kind == "RectTransform" else None,
             }
-        elif doc["type"] == "MonoBehaviour":
+        elif kind == "MonoBehaviour":
             go = re.search(r"fileID:\s*(-?\d+)", _yaml_key(body, "m_GameObject") or "")
-            script, guid = _script_name(script_guids, _yaml_key(body, "m_Script"))
+            script, guid = _script_name(names, _yaml_key(body, "m_Script"))
             behaviours.setdefault(go.group(1) if go else None, []).append({
                 "script": script, "guid": guid, "fields": _field_lines(body)})
+        elif kind == "PrefabInstance":
+            mods = [(m.group(1).strip(), m.group(2).strip()) for m in re.finditer(
+                r"^[ \t]+propertyPath:[ \t]*(.+)\n[ \t]+value:[ \t]*(.*)$", body, re.M)]
+            parent = re.search(r"m_TransformParent:\s*\{fileID:\s*(-?\d+)", body)
+            src = re.search(r"m_SourcePrefab:\s*\{[^}]*guid:\s*([0-9a-fA-F]{32})", body)
+            source = names.get(src.group(1).lower(), "guid:" + src.group(1)[:8]) if src else "?"
+            label = next((v for p, v in mods if p == "m_Name"), None) or source
+            instances[anchor] = {"parent": parent.group(1) if parent else "0",
+                                 "source": source, "name": label, "overrides": mods}
 
     def name_of_fileid(file_id):
         doc = by_anchor.get(file_id)
@@ -2888,77 +3317,150 @@ def unity_summary(root, path):
             return None
         if doc["type"] == "GameObject":
             return gameobjects.get(file_id, {}).get("name")
-        if doc["type"] in ("Transform", "MonoBehaviour"):
+        if doc["type"] == "PrefabInstance":
+            return instances.get(file_id, {}).get("name")
+        if doc["type"] in UNITY_TRANSFORMS + ("MonoBehaviour",):
             go = re.search(r"fileID:\s*(-?\d+)", _yaml_key(doc["body"], "m_GameObject") or "")
             return gameobjects.get(go.group(1), {}).get("name") if go else None
         return None
 
-    go_transform = {t["go"]: a for a, t in transforms.items() if t["go"]}
-    roots = []
-    for anchor, t in transforms.items():
-        if t["parent"] in ("0", "") or t["parent"] not in transforms:
-            if t["go"] in gameobjects:
-                roots.append(t["go"])
-    for go in gameobjects:
-        if go not in roots and go not in go_transform:
-            roots.append(go)
-
-    def render_field(value):
-        m = re.fullmatch(r"\{fileID:\s*(-?\d+)\}", value)
+    def render_value(value):
+        m = REF_LOCAL.fullmatch(value)
         if m:
             target = name_of_fileid(m.group(1))
             return f"-> {target}" if target else f"-> #{m.group(1)}"
-        if len(value) > 60:
-            return value[:57] + "..."
-        return value
+        ref = _resolve_ref(value, names)
+        if ref:
+            return ref
+        return value if len(value) <= 60 else value[:57] + "..."
 
     def render_component(go, transform_anchor):
         entries = []
         t = transforms.get(transform_anchor) if transform_anchor else None
-        if t:
-            entries.append(f"Transform (Pos: {t['pos'] or '?'} | Rot: {t['rot']} "
-                           f"| Scale: {t['scale'] or '?'})")
+        entry = _transform_entry(t) if t else None
+        if entry:
+            entries.append(entry)
         for mono in behaviours.get(go, []):
-            label = mono["script"] or f"<script {mono['guid'][:8] + '…' if mono['guid'] else '?'}>"
+            label = mono["script"] or f"<script {mono['guid'][:8] + '...' if mono['guid'] else '?'}>"
             details = []
             if mono["guid"]:
                 details.append("guid: " + mono["guid"][:8])
             fields = mono["fields"][:8]
-            details += [f"{k}: {render_field(v)}" for k, v in fields]
+            details += [f"{k}: {render_value(v)}" for k, v in fields]
             if len(mono["fields"]) > len(fields):
                 details.append(f"... +{len(mono['fields']) - len(fields)} fields")
             suffix = " (" + ", ".join(details) + ")" if details else ""
             entries.append(f"MonoBehaviour: {label}{suffix}")
         return entries
 
-    def render_go(go, prefix, last):
-        g = gameobjects[go]
+    go_transform = {t["go"]: a for a, t in transforms.items() if t["go"]}
+    inst_by_parent = {}
+    for anchor, inst in instances.items():
+        inst_by_parent.setdefault(inst["parent"], []).append(anchor)
+
+    def children(node):
+        if node[0] != "go":
+            return []
+        t = go_transform.get(node[1])
+        out = []
+        if t:
+            for c in transforms[t]["children"]:
+                tc = transforms.get(c)
+                if tc and tc["go"] in gameobjects:
+                    out.append(("go", tc["go"]))
+            out += [("pi", a) for a in inst_by_parent.get(t, [])]
+        return out
+
+    roots = []
+    for anchor, t in transforms.items():
+        if (t["parent"] in ("0", "") or t["parent"] not in transforms) and t["go"] in gameobjects:
+            roots.append(("go", t["go"]))
+    for go in gameobjects:
+        if go not in go_transform and ("go", go) not in roots:
+            roots.append(("go", go))
+    for parent, anchors in inst_by_parent.items():
+        if parent in ("0", "") or parent not in transforms:
+            roots += [("pi", a) for a in anchors]
+
+    term = filter_term.lower() if filter_term else None
+    matched, keep = set(), None
+    if term:
+        for go, g in gameobjects.items():
+            hay = [g["name"], g["tag"]] + [m["script"] or "" for m in behaviours.get(go, [])]
+            if any(term in h.lower() for h in hay):
+                matched.add(("go", go))
+        for anchor, inst in instances.items():
+            hay = [inst["name"], inst["source"]] + [v for _, v in inst["overrides"]]
+            if any(term in h.lower() for h in hay):
+                matched.add(("pi", anchor))
+        parent_of = {}
+        for go in gameobjects:
+            for kid in children(("go", go)):
+                parent_of[kid] = ("go", go)
+        keep = set(matched)
+        for node in matched:
+            while node in parent_of:
+                node = parent_of[node]
+                keep.add(node)
+
+    def render(node, prefix, last):
         branch = "└──" if last else "├──"
         pad = "    " if last else "│   "
+        if node[0] == "pi":
+            return [f"{prefix}{branch} {_instance_label(instances[node[1]])}"]
+        g = gameobjects[node[1]]
+        kids = [k for k in children(node) if keep is None or k in keep]
         lines = [f"{prefix}{branch} GameObject: {g['name']} "
                  f"(Active: {'true' if g['active'] else 'false'}, Tag: {g['tag']})"]
-        transform_anchor = go_transform.get(go)
-        children = transforms[transform_anchor]["children"] if transform_anchor else []
-        child_gos = [transforms[c]["go"] for c in children if c in transforms and transforms[c]["go"]]
-        entries = render_component(go, transform_anchor)
+        entries = []
+        if keep is None or node in matched:
+            entries = render_component(node[1], go_transform.get(node[1]))
         for i, entry in enumerate(entries):
-            tail = "└──" if i == len(entries) - 1 and not child_gos else "├──"
+            tail = "└──" if i == len(entries) - 1 and not kids else "├──"
             lines.append(f"{prefix}{pad}{tail} {entry}")
-        for i, child in enumerate(child_gos):
-            lines += render_go(child, prefix + pad, i == len(child_gos) - 1)
+        for i, kid in enumerate(kids):
+            lines += render(kid, prefix + pad, i == len(kids) - 1)
         return lines
 
     label = "Scene" if path.suffix == ".unity" else "Prefab"
+    header = f"[{label}: {path.relative_to(root.resolve()).as_posix()}]"
+    if term:
+        header += f' filter "{filter_term}": {len(matched)} match(es) of {len(gameobjects) + len(instances)}'
+    lines = [header]
     seen = set()
-    lines = [f"[{label}: {path.relative_to(root.resolve()).as_posix()}]"]
-    ordered = [go for go in roots if go in gameobjects]
-    for i, go in enumerate(ordered):
-        if go in seen:
+    ordered = [n for n in roots if (keep is None or n in keep)]
+    for i, node in enumerate(ordered):
+        if node in seen:
             continue
-        seen.add(go)
-        lines += render_go(go, "", i == len(ordered) - 1)
+        seen.add(node)
+        lines += render(node, "", i == len(ordered) - 1)
     if len(lines) == 1:
-        lines.append("(no GameObject hierarchy found)")
+        lines.append(f'(no GameObject matches "{filter_term}")' if term
+                     else "(no GameObject hierarchy found)")
+    return "\n".join(lines)
+
+
+def asset_summary(root, path):
+    """Compact ScriptableObject (.asset) summary: script, name, authored fields."""
+    root = Path(root)
+    text = path.read_text(encoding="utf-8", errors="replace")
+    rel = path.relative_to(root.resolve()).as_posix()
+    docs = _parse_unity_docs(text)
+    mono = next((d for d in docs if d["type"] == "MonoBehaviour"), None)
+    if mono is None:
+        return f"[Asset: {rel}]\n(no ScriptableObject document; open it in the editor)"
+    names = _asset_guids(root)
+    body = mono["body"]
+    script, guid = _script_name(names, _yaml_key(body, "m_Script"))
+    label = script or (f"<script {guid[:8]}...>" if guid else "?")
+    asset_name = (_yaml_key(body, "m_Name") or "").strip("'\"")
+    lines = [f"[Asset: {rel}]",
+             f"ScriptableObject: {label}" + (f" (name: {asset_name})" if asset_name else "")]
+    fields = _field_lines(body, include_lists=True)
+    for key, value in fields[:24]:
+        lines.append(f"  {key}: {_resolve_ref(value, names) or _clip(value, 60)}")
+    if len(fields) > 24:
+        lines.append(f"  ... +{len(fields) - 24} fields")
     return "\n".join(lines)
 
 
@@ -2975,20 +3477,25 @@ def project_file(root, name):
     return path
 
 
-def file_context(root, name, methods=None):
+def file_context(root, name, methods=None, filter_term=None, public_only=False,
+                 compact_usings=False):
     path = project_file(root, name)
     rel = path.relative_to(Path(root).resolve()).as_posix()
     if path.suffix == ".cs":
         text = path.read_text(encoding="utf-8", errors="replace")
         if methods:
             return f"# Full method context: {rel}\n\n" + csharp_methods(text, methods)
-        return f"# C# skeleton: {rel}\n\n" + csharp_skeleton(text)
+        return (f"# C# skeleton: {rel}\n\n"
+                + csharp_skeleton(text, True, public_only, compact_usings))
     if path.suffix in (".unity", ".prefab"):
-        return unity_summary(root, path)
-    raise ValueError("--file supports .cs, .unity, and .prefab files")
+        return unity_summary(root, path, filter_term)
+    if path.suffix == ".asset":
+        return asset_summary(root, path)
+    raise ValueError("--file supports .cs, .unity, .prefab, and .asset files")
 
 
-def select(texts, route_ids, session_branch=None, session_actor=None, include_sessions=True):
+def select(texts, route_ids, session_branch=None, session_actor=None, include_sessions=True,
+           compact=False):
     def block(identifier, name, body):
         heading = re.search(r"^#{2,4}[ \t]+" + re.escape(identifier) + r"\b[^\n]*",
                             P.scan_text(name, texts[name]), re.M)
@@ -3061,14 +3568,17 @@ def select(texts, route_ids, session_branch=None, session_actor=None, include_se
     if missing:
         raise ValueError("undefined context IDs: " + ", ".join(sorted(missing)))
 
-    intro = (
-        "# Selected task context\n\n"
-        "Read applicable AGENTS.md and agent.md first; resume work also reads the active "
-        "sessions/<branch-slug>__<actor-slug>.md file.\n"
-        "This is an excerpt, not a new source of truth. Check freshness before relying on claims.\n"
-        "Other routes, increments, contracts, and uninspected source are not included.\n"
-        "Follow referenced IDs outside this excerpt in their canonical files when needed.\n"
-    )
+    if compact:
+        intro = "# Task context (excerpt; check freshness; read AGENTS.md + agent.md first)\n"
+    else:
+        intro = (
+            "# Selected task context\n\n"
+            "Read applicable AGENTS.md and agent.md first; resume work also reads the active "
+            "sessions/<branch-slug>__<actor-slug>.md file.\n"
+            "This is an excerpt, not a new source of truth. Check freshness before relying on claims.\n"
+            "Other routes, increments, contracts, and uninspected source are not included.\n"
+            "Follow referenced IDs outside this excerpt in their canonical files when needed.\n"
+        )
     sessions = ""
     if include_sessions:
         state = P.session_context(texts, session_branch, session_actor)
@@ -3077,8 +3587,64 @@ def select(texts, route_ids, session_branch=None, session_actor=None, include_se
     return intro + sessions + "".join(f"\n<!-- {name} -->\n{body}\n" for _, name, body in selected)
 
 
+DECL_MODS = (r"(?:(?:public|private|protected|internal|static|override|virtual|abstract|"
+             r"sealed|async|readonly|const|partial|extern|unsafe|new)\s+)+")
+MAX_SYMBOL_FILE_BYTES = 512 * 1024
+
+
+def search_symbols(root, symbols, max_hits=40):
+    """Declarations first, then references: `path:line: text` for each C# symbol."""
+    root = Path(root).resolve()
+    wanted = [s.strip() for s in symbols if s and s.strip()]
+    if not wanted:
+        raise ValueError("no symbol given")
+    base = root / "Assets" if (root / "Assets").is_dir() else root
+    word = {s: re.compile(r"\b" + re.escape(s) + r"\b") for s in wanted}
+    decl_type = {s: re.compile(r"\b(?:class|struct|interface|enum|record)\s+"
+                               + re.escape(s) + r"\b") for s in wanted}
+    decl_member = {s: re.compile(r"^\s*(?:\[[^\]]*\]\s*)*" + DECL_MODS
+                                 + r"[\w<>\[\]?,.\s]*?\b" + re.escape(s)
+                                 + r"\b\s*(?:\(|;|=|\{)") for s in wanted}
+    hits = {s: ([], []) for s in wanted}
+    for cur, dirs, files in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
+        for fname in sorted(files):
+            if not fname.endswith(".cs"):
+                continue
+            path = Path(cur) / fname
+            try:
+                if path.stat().st_size > MAX_SYMBOL_FILE_BYTES:
+                    continue
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            rel = path.relative_to(root).as_posix()
+            for number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if not stripped or stripped.startswith("//"):
+                    continue
+                for s in wanted:
+                    if s not in line or not word[s].search(line):
+                        continue
+                    entry = f"{rel}:{number}: {stripped[:140]}"
+                    if decl_type[s].search(line) or decl_member[s].search(line):
+                        hits[s][0].append(entry)
+                    else:
+                        hits[s][1].append(entry)
+    out = []
+    for s in wanted:
+        decls, refs = hits[s]
+        out.append(f"# Symbol {s}: {len(decls)} declaration(s), {len(refs)} reference(s)")
+        combined = [("D " + e) for e in decls] + [("R " + e) for e in refs]
+        out += combined[:max_hits]
+        if len(combined) > max_hits:
+            out.append(f"... +{len(combined) - max_hits} more (narrow the symbol or raise --max-hits)")
+    return "\n".join(out) + "\n"
+
+
 def build_output(root, pack="docs/ai-workflow", routes=None, file=None, methods=None,
-                 include_sessions=True, branch=None, actor=None):
+                 include_sessions=True, branch=None, actor=None, filter_term=None,
+                 public_only=False, compact=False, symbols=None, max_hits=40):
     """Shared by the CLI and the MCP server; returns the bounded-context text."""
     root = Path(root).resolve()
     pack_path = (root / pack).resolve() if not Path(pack).is_absolute() else Path(pack).resolve()
@@ -3087,25 +3653,44 @@ def build_output(root, pack="docs/ai-workflow", routes=None, file=None, methods=
     except ValueError as exc:
         raise ValueError(f"pack directory must be inside the repository: {pack}") from exc
     texts = P.read_pack(root, pack_path)
-    parts = []
     routes = [routes] if isinstance(routes, str) else list(routes or [])
     methods = [methods] if isinstance(methods, str) else list(methods or [])
-    if routes or not file:
-        parts.append(select(texts, routes,
-                            session_branch=branch or P.current_branch(root),
-                            session_actor=actor or P.current_actor(root),
-                            include_sessions=include_sessions))
-    if file:
-        file_text = file_context(root, file, methods)
-        if include_sessions:
-            state = P.session_context(texts, branch or P.current_branch(root),
-                                      actor or P.current_actor(root))
+    files = [file] if isinstance(file, str) else list(file or [])
+    symbols = [symbols] if isinstance(symbols, str) else list(symbols or [])
+    branch = branch or P.current_branch(root)
+    actor = actor or P.current_actor(root)
+    parts = []
+    if routes or (not files and not symbols):
+        parts.append(select(texts, routes, session_branch=branch, session_actor=actor,
+                            include_sessions=include_sessions, compact=compact))
+    sessions_pending = include_sessions and not routes
+    for name in files:
+        file_text = file_context(root, name, methods, filter_term, public_only, compact)
+        if sessions_pending:
+            state = P.session_context(texts, branch, actor)
             if state:
                 file_text = "## Session state\n\n" + state + "\n\n" + file_text
-        if parts:
-            parts.append("")
+            sessions_pending = False
         parts.append(file_text)
-    return "\n".join(parts).lstrip("\n")
+    if symbols:
+        parts.append(search_symbols(root, symbols, max_hits))
+    return "\n\n".join(p.strip("\n") for p in parts if p).lstrip("\n") + "\n"
+
+
+SECTION_HEAD = re.compile(
+    r"^(?:<!-- .+? -->|# C# skeleton: .+|# Full method context: .+|"
+    r"\[(?:Scene|Prefab|Asset): .+?\]|## Session state|# Selected task context|"
+    r"# Task context|# Symbol .+?:)", re.M)
+
+
+def section_breakdown(output, top=6):
+    """Largest sections of an oversized output: [(label, chars)]."""
+    marks = [(m.start(), m.group(0)[:60]) for m in SECTION_HEAD.finditer(output)]
+    sizes = []
+    for i, (start, label) in enumerate(marks):
+        end = marks[i + 1][0] if i + 1 < len(marks) else len(output)
+        sizes.append((label, end - start))
+    return sorted(sizes, key=lambda item: -item[1])[:top]
 
 
 def main(argv):
@@ -3118,11 +3703,22 @@ def main(argv):
     ap.add_argument("root")
     ap.add_argument("--pack", default="docs/ai-workflow")
     ap.add_argument("--route", action="append", default=[])
-    ap.add_argument("--file", help=".cs skeleton, or condensed .unity/.prefab hierarchy")
+    ap.add_argument("--file", action="append", default=[],
+                    help=".cs skeleton, .unity/.prefab hierarchy, or .asset summary (repeatable)")
     ap.add_argument("--method", action="append", default=[],
                     help="with --file .cs: print these method bodies instead of the skeleton")
     ap.add_argument("--skeleton", action="store_true",
                     help="explicitly request skeleton mode (the default for .cs)")
+    ap.add_argument("--filter", dest="filter_term",
+                    help="with .unity/.prefab: keep matching GameObjects (name/tag/script) and ancestors")
+    ap.add_argument("--symbol", action="append", default=[],
+                    help="find declarations and references of a C# symbol (repeatable)")
+    ap.add_argument("--max-hits", type=int, default=40)
+    ap.add_argument("--public-only", action="store_true",
+                    help="C# skeleton: omit non-serialized private members")
+    ap.add_argument("--compact", action="store_true",
+                    help="one-line banner and merged using directives")
+    ap.add_argument("--stats", action="store_true", help="print size/token estimate to stderr")
     ap.add_argument("--no-sessions", action="store_true", help="omit session state")
     ap.add_argument("--branch", help="override branch detection for session selection")
     ap.add_argument("--actor", help="override actor detection for session selection")
@@ -3130,25 +3726,37 @@ def main(argv):
     args = ap.parse_args(argv[1:])
     if args.max_chars < 1:
         ap.error("--max-chars must be positive")
+    if args.max_hits < 1:
+        ap.error("--max-hits must be positive")
     if args.method and not args.file:
         ap.error("--method requires --file")
     if args.skeleton and not args.file:
         ap.error("--skeleton requires --file")
-    if args.skeleton and Path(args.file).suffix != ".cs":
+    if args.skeleton and any(Path(f).suffix != ".cs" for f in args.file):
         ap.error("--skeleton only applies to .cs files")
+    if args.filter_term and not args.file:
+        ap.error("--filter requires --file")
     root = Path(args.root).resolve()
     try:
         output = build_output(root, args.pack, args.route, args.file, args.method,
-                              not args.no_sessions, args.branch, args.actor)
+                              not args.no_sessions, args.branch, args.actor,
+                              args.filter_term, args.public_only, args.compact,
+                              args.symbol, args.max_hits)
     except (ValueError, OSError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
+    estimate = len(output) // 4
     if len(output) > args.max_chars:
-        print(f"Context needs {len(output)} characters; limit is {args.max_chars}. "
-              "Select fewer routes, read their canonical blocks directly, or raise --max-chars. "
-              "Nothing was truncated.", file=sys.stderr)
+        print(f"Context needs {len(output)} characters (~{estimate} tokens); limit is "
+              f"{args.max_chars}. Select fewer routes, read their canonical blocks directly, "
+              "or raise --max-chars. Nothing was truncated.", file=sys.stderr)
+        for label, size in section_breakdown(output):
+            print(f"  {size:>7} chars  {label}", file=sys.stderr)
         return 2
     print(output, end="")
+    if args.stats:
+        print(f"context: {len(output)} characters (~{estimate} tokens, chars/4 heuristic)",
+              file=sys.stderr)
     return 0
 
 
@@ -3163,7 +3771,7 @@ if __name__ == "__main__":
 Usage:
     python verify_compile.py <repo_root> [--project PATH] [--timeout SECONDS] [--json]
 
-Finds a .sln/.csproj (prefer .sln at the shallowest depth), runs
+Finds a .slnx/.sln/.csproj (prefer .slnx, then .sln at the shallowest depth), runs
 `dotnet build --no-restore -v q`, and prints only C# diagnostics. A successful
 build prints exactly `COMPILE_STATUS: OK (0 errors)` instead of the full log.
 This is a source-level compiler check; it does not replace a Unity import or a
@@ -3188,21 +3796,27 @@ MAX_ERRORS = 40
 MAX_WARNINGS = 10
 
 
+def detect_unity_lock(root):
+    """Return True when Unity Editor currently holds Temp/UnityLockfile."""
+    return (Path(root) / "Temp" / "UnityLockfile").exists()
+
+
 def find_projects(root):
     root = Path(root).resolve()
     found = []
     for base, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
         for name in sorted(files):
-            if name.endswith((".sln", ".csproj")):
+            if name.endswith((".slnx", ".sln", ".csproj")):
                 path = Path(base) / name
                 try:
                     rel = path.relative_to(root).as_posix()
                 except ValueError:
                     continue
-                found.append((len(Path(rel).parts), rel, path))
-    found.sort(key=lambda item: (item[0], item[1]))
-    return found
+                rank = 0 if name.endswith(".slnx") else (1 if name.endswith(".sln") else 2)
+                found.append((len(Path(rel).parts), rank, rel, path))
+    found.sort(key=lambda item: (item[0], item[1], item[2]))
+    return [(d, rel, path) for d, _, rel, path in found]
 
 
 def _dedupe(lines):
@@ -3218,6 +3832,7 @@ def _dedupe(lines):
 def run_compile(root, project=None, timeout=300):
     root = Path(root).resolve()
     result = {"status": "ok", "command": None, "project": None,
+              "unity_locked": detect_unity_lock(root),
               "errors": [], "warnings": [], "note": ""}
     if not shutil.which("dotnet"):
         result["status"] = "dotnet_missing"
@@ -3232,17 +3847,32 @@ def run_compile(root, project=None, timeout=300):
             return result
     else:
         projects = find_projects(root)
-        solutions = [p for p in projects if p[1].endswith(".sln")]
-        pick = solutions[0] if solutions else (projects[0] if projects else None)
-        if not pick:
+        solutions = [p for p in projects if p[1].endswith((".slnx", ".sln"))]
+        if not projects:
             result["status"] = "no_project"
-            result["note"] = "no .sln or .csproj found outside generated directories"
+            result["note"] = "no .slnx, .sln, or .csproj found outside generated directories"
             return result
-        if len(solutions) > 1 and solutions[1][0] == solutions[0][0]:
-            result["status"] = "ambiguous"
-            result["note"] = "multiple solutions at the same depth; pass --project"
-            result["candidates"] = [p[1] for p in solutions[:10]]
-            return result
+        if solutions:
+            min_depth = solutions[0][0]
+            top_solutions = [p for p in solutions if p[0] == min_depth]
+            top_slnx = [p for p in top_solutions if p[1].endswith(".slnx")]
+            top_sln = [p for p in top_solutions if p[1].endswith(".sln")]
+            if len(top_slnx) == 1:
+                pick = top_slnx[0]
+            elif len(top_slnx) > 1:
+                result["status"] = "ambiguous"
+                result["note"] = "multiple .slnx solutions at the same depth; pass --project"
+                result["candidates"] = [p[1] for p in top_slnx[:10]]
+                return result
+            elif len(top_sln) == 1:
+                pick = top_sln[0]
+            else:
+                result["status"] = "ambiguous"
+                result["note"] = "multiple .sln solutions at the same depth; pass --project"
+                result["candidates"] = [p[1] for p in top_sln[:10]]
+                return result
+        else:
+            pick = projects[0]
         path = pick[2]
     try:
         result["project"] = path.relative_to(root).as_posix()
@@ -3304,7 +3934,7 @@ def summarize(result):
     if status == "dotnet_missing":
         return ["COMPILE_STATUS: NOT_RUN (dotnet not found on PATH)"]
     if status == "no_project":
-        return ["COMPILE_STATUS: NOT_RUN (no .sln/.csproj found; pass --project)"]
+        return ["COMPILE_STATUS: NOT_RUN (no .slnx/.sln/.csproj found; pass --project)"]
     if status == "ambiguous":
         lines = ["COMPILE_STATUS: NOT_RUN (multiple solutions; pass --project)"]
         lines += result.get("candidates", [])
@@ -3344,16 +3974,20 @@ if __name__ == "__main__":
 
 <!-- BEGIN file: tools/mcp_server.py -->
 #!/usr/bin/env python3
-"""Minimal MCP stdio server for the unity-workflow-kit tools.
+"""Minimal MCP stdio server for the unity-workflow-kit tools (v2.0.0).
 
 Usage:
     python tools/mcp_server.py [--root REPO]
 
 Transport: newline-delimited JSON-RPC 2.0 (MCP stdio). No third-party packages.
 Tools:
-    uwk_get_context     route context, C# skeleton, or condensed Unity YAML
-    uwk_find_suspects   git diff + changed-type references -> suspect claims
+    uwk_scan_project    grounded Unity project scan (version, pipeline, scenes, assemblies)
+    uwk_init_pack       bootstrap a grounded starter pack from scan_unity
+    uwk_get_context     route context, C# skeleton, condensed YAML, or symbol search
+    uwk_search_symbols  fast C# symbol declaration/reference search
+    uwk_find_suspects   git/plastic/index diff + type/GUID references -> suspect claims
     uwk_validate        pack validation and optional filtered dotnet build
+    uwk_verify_compile  filtered dotnet build (.slnx/.sln/.csproj) + Unity lock status
     uwk_save_handoff    write sessions/<branch-slug>__<actor-slug>.md and refresh index.json
 """
 import argparse
@@ -3366,8 +4000,10 @@ TOOLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
 import context as task_context  # noqa: E402
 import packlib as P  # noqa: E402
+import scan_unity  # noqa: E402
+import verify_compile  # noqa: E402
 
-VERSION = "1.4.0"
+VERSION = "2.0.0"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SERVER_ROOT = Path.cwd()
 
@@ -3379,18 +4015,53 @@ def _schema(properties, required=()):
 
 TOOLS = [
     {
+        "name": "uwk_scan_project",
+        "description": "Inspect a Unity project from its real files (ProjectVersion, "
+                       "Packages/manifest.json, EditorBuildSettings, .asmdef, .slnx/.sln, "
+                       "VCS, subsystems) and return a grounded compact digest or JSON.",
+        "inputSchema": _schema({
+            "root": {"type": "string", "description": "repository root (default: server root)"},
+            "focus": {"type": "string", "description": "optional subsystem/feature keyword"},
+            "format": {"type": "string", "enum": ["md", "json"], "default": "md"},
+        }),
+    },
+    {
+        "name": "uwk_init_pack",
+        "description": "Bootstrap a grounded workflow pack from scan_unity observations and "
+                       "validate it. Never fabricates runtime or gameplay claims.",
+        "inputSchema": _schema({
+            "root": {"type": "string"},
+            "pack": {"type": "string", "default": "docs/ai-workflow"},
+            "focus": {"type": "string"},
+            "profile": {"type": "string", "enum": ["compact", "standard"], "default": "compact"},
+            "force": {"type": "boolean", "default": False},
+            "dry_run": {"type": "boolean", "default": False},
+            "actor": {"type": "string"},
+            "branch": {"type": "string"},
+        }),
+    },
+    {
         "name": "uwk_get_context",
-        "description": "Load a selected task route plus dependencies/session state, or a "
-                       "C# skeleton, or a condensed .unity/.prefab hierarchy. Never returns "
-                       "raw serialization YAML.",
+        "description": "Load a selected task route plus dependencies/session state, C# "
+                       "skeleton(s), condensed .unity/.prefab/.asset hierarchy, or C# symbol "
+                       "hits. Never returns raw serialization YAML.",
         "inputSchema": _schema({
             "root": {"type": "string", "description": "repository root (default: server root)"},
             "pack": {"type": "string", "description": "pack directory", "default": "docs/ai-workflow"},
             "route": {"type": "string", "description": "one R-### route"},
             "routes": {"type": "array", "items": {"type": "string"}},
-            "file": {"type": "string", "description": ".cs, .unity, or .prefab path"},
+            "file": {"type": "string", "description": ".cs, .unity, .prefab, or .asset path"},
+            "files": {"type": "array", "items": {"type": "string"},
+                      "description": "multiple file paths"},
             "method": {"type": ["string", "array"], "items": {"type": "string"},
                        "description": "full C# method body/bodies instead of the skeleton"},
+            "filter": {"type": "string", "description": "filter .unity/.prefab GameObjects"},
+            "symbol": {"type": ["string", "array"], "items": {"type": "string"},
+                       "description": "search C# declarations and references"},
+            "max_hits": {"type": "integer", "default": 40},
+            "public_only": {"type": "boolean", "default": False},
+            "compact": {"type": "boolean", "default": False},
+            "stats": {"type": "boolean", "default": False},
             "sessions": {"type": "boolean", "default": True},
             "max_chars": {"type": "integer", "default": 16000},
             "branch": {"type": "string"},
@@ -3398,15 +4069,28 @@ TOOLS = [
         }),
     },
     {
+        "name": "uwk_search_symbols",
+        "description": "Search C# declarations and references across Assets/ without loading "
+                       "full source files.",
+        "inputSchema": _schema({
+            "root": {"type": "string"},
+            "symbols": {"type": ["string", "array"], "items": {"type": "string"}},
+            "max_hits": {"type": "integer", "default": 40},
+        }, ("symbols",)),
+    },
+    {
         "name": "uwk_find_suspects",
-        "description": "Compute suspect claims from git changes, changed C# type references, "
-                       "and invalidation triggers. Returns compact JSON, not source files.",
+        "description": "Compute suspect claims from git/plastic changes, changed C# type "
+                       "references, serialized GUID references, and invalidation triggers.",
         "inputSchema": _schema({
             "root": {"type": "string"},
             "pack": {"type": "string", "default": "docs/ai-workflow"},
             "since": {"type": "string", "description": "git revision (default HEAD)"},
+            "since_index": {"type": "boolean", "default": False,
+                            "description": "read snapshot.revision from index.json"},
             "changed": {"type": "array", "items": {"type": "string"},
                         "description": "explicit paths; overrides since"},
+            "vcs": {"type": "string", "enum": ["auto", "git", "plastic"], "default": "auto"},
             "triggers": {"type": "array", "items": {"type": "string"}},
             "references": {"type": "boolean", "default": True},
         }),
@@ -3419,6 +4103,20 @@ TOOLS = [
             "root": {"type": "string"},
             "pack": {"type": "string", "default": "docs/ai-workflow"},
             "compile": {"type": "boolean", "default": False},
+            "project": {"type": "string", "description": "explicit .slnx/.sln/.csproj path"},
+            "fix_index": {"type": "boolean", "default": False},
+            "verbose": {"type": "boolean", "default": False},
+        }),
+    },
+    {
+        "name": "uwk_verify_compile",
+        "description": "Run a filtered dotnet build on the Unity-generated .slnx/.sln/.csproj "
+                       "and report CS#### diagnostics plus Unity lockfile state.",
+        "inputSchema": _schema({
+            "root": {"type": "string"},
+            "project": {"type": "string"},
+            "timeout": {"type": "integer", "default": 300},
+            "json": {"type": "boolean", "default": False},
         }),
     },
     {
@@ -3458,32 +4156,91 @@ def call_tool(name, args):
     args = args if isinstance(args, dict) else {}
     root = _resolve_root(args.get("root"))
     pack = args.get("pack") or "docs/ai-workflow"
+    if name == "uwk_scan_project":
+        try:
+            data = scan_unity.scan_project(root, args.get("focus"))
+        except (ValueError, OSError) as exc:
+            return _text(str(exc), True)
+        if args.get("format") == "json":
+            return _text(json.dumps(data, indent=2))
+        return _text(scan_unity.render_scan_markdown(data))
+    if name == "uwk_init_pack":
+        try:
+            res = scan_unity.bootstrap_pack(
+                root, pack, args.get("focus"), args.get("profile") or "compact",
+                bool(args.get("force", False)), bool(args.get("dry_run", False)),
+                args.get("actor"), args.get("branch"))
+        except (ValueError, OSError) as exc:
+            return _text(str(exc), True)
+        out = json.dumps(res, indent=2)
+        if not res["dry_run"]:
+            val = _run_tool("validate_pack.py", [root, pack])
+            out += "\n\n" + val["content"][0]["text"]
+            return _text(out, val["isError"])
+        return _text(out)
     if name == "uwk_get_context":
         routes = list(args.get("routes") or [])
         if args.get("route"):
             routes.append(args["route"])
+        files = list(args.get("files") or [])
+        if args.get("file"):
+            files.append(args["file"])
         methods = args.get("method") or []
         if isinstance(methods, str):
             methods = [methods]
+        symbols = args.get("symbol") or []
+        if isinstance(symbols, str):
+            symbols = [symbols]
         try:
-            max_chars = int(args.get("max_chars") or 16000)
+            max_chars = int(args.get("max_chars") if args.get("max_chars") is not None else 16000)
+            max_hits = int(args.get("max_hits") if args.get("max_hits") is not None else 40)
         except (TypeError, ValueError):
-            return _text("max_chars must be an integer", True)
+            return _text("max_chars and max_hits must be integers", True)
+        if max_chars < 1 or max_hits < 1:
+            return _text("max_chars and max_hits must be positive", True)
         try:
             text = task_context.build_output(
-                root, pack, routes, args.get("file"), methods,
-                bool(args.get("sessions", True)), args.get("branch"), args.get("actor"))
+                root, pack, routes, files, methods,
+                bool(args.get("sessions", True)), args.get("branch"), args.get("actor"),
+                args.get("filter"), bool(args.get("public_only", False)),
+                bool(args.get("compact", False)), symbols, max_hits)
         except (ValueError, OSError) as exc:
             return _text(str(exc), True)
         if len(text) > max_chars:
-            return _text(f"Context needs {len(text)} characters; limit is {max_chars}. "
-                         "Select fewer routes or raise max_chars. Nothing was truncated.", True)
+            est = len(text) // 4
+            breakdown = "\n".join(f"  {sz:>7} chars  {lbl}"
+                                  for lbl, sz in task_context.section_breakdown(text))
+            msg = (f"Context needs {len(text)} characters (~{est} tokens); limit is {max_chars}. "
+                   "Select fewer routes or raise max_chars. Nothing was truncated.")
+            if breakdown:
+                msg += "\n" + breakdown
+            return _text(msg, True)
+        if args.get("stats"):
+            text += f"\n<!-- stats: {len(text)} chars (~{len(text) // 4} tokens) -->\n"
         return _text(text)
+    if name == "uwk_search_symbols":
+        symbols = args.get("symbols") or []
+        if isinstance(symbols, str):
+            symbols = [symbols]
+        try:
+            max_hits = int(args.get("max_hits") if args.get("max_hits") is not None else 40)
+        except (TypeError, ValueError):
+            return _text("max_hits must be an integer", True)
+        if max_hits < 1:
+            return _text("max_hits must be positive", True)
+        try:
+            return _text(task_context.search_symbols(root, symbols, max_hits))
+        except (ValueError, OSError) as exc:
+            return _text(str(exc), True)
     if name == "uwk_find_suspects":
         cmd = ["--pack", pack, "--json"]
+        if args.get("vcs"):
+            cmd += ["--vcs", str(args["vcs"])]
         changed = args.get("changed") or []
         if changed:
             cmd += ["--changed"] + list(changed)
+        elif args.get("since_index"):
+            cmd.append("--since-index")
         else:
             cmd += ["--since", str(args.get("since") or "HEAD")]
         for trigger in args.get("triggers") or []:
@@ -3495,7 +4252,24 @@ def call_tool(name, args):
         cmd = [root, pack]
         if args.get("compile"):
             cmd.append("--compile")
+        if args.get("project"):
+            cmd += ["--project", str(args["project"])]
+        if args.get("fix_index"):
+            cmd.append("--fix-index")
+        if args.get("verbose"):
+            cmd.append("--verbose")
         return _run_tool("validate_pack.py", cmd)
+    if name == "uwk_verify_compile":
+        try:
+            timeout = int(args.get("timeout") if args.get("timeout") is not None else 300)
+        except (TypeError, ValueError):
+            return _text("timeout must be an integer", True)
+        if timeout < 1:
+            return _text("timeout must be positive", True)
+        res = verify_compile.run_compile(root, args.get("project"), timeout)
+        if args.get("json"):
+            return _text(json.dumps(res, indent=2), res["status"] == "failed")
+        return _text("\n".join(verify_compile.summarize(res)), res["status"] == "failed")
     if name == "uwk_save_handoff":
         try:
             path, index_path, changed = P.save_handoff(
@@ -3528,8 +4302,10 @@ def handle(message):
             "protocolVersion": protocol,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": "unity-workflow-kit", "version": VERSION},
-            "instructions": "Use uwk_get_context before reading source; use uwk_validate "
-                            "before claiming completion; save progress with uwk_save_handoff.",
+            "instructions": "Use uwk_scan_project for discovery; uwk_get_context or "
+                            "uwk_search_symbols before reading source; uwk_validate and "
+                            "uwk_verify_compile before claiming completion; save progress "
+                            "with uwk_save_handoff.",
         }
         return None if is_notification else {"jsonrpc": "2.0", "id": msg_id, "result": result}
     if method in ("notifications/initialized", "notifications/cancelled"):
@@ -3596,6 +4372,1025 @@ if __name__ == "__main__":
     sys.exit(main())
 <!-- END file: tools/mcp_server.py -->
 
+<!-- BEGIN file: tools/scan_unity.py -->
+#!/usr/bin/env python3
+"""Ground a Unity project from its real files and bootstrap a compact workflow pack.
+
+Usage:
+    python scan_unity.py [ROOT] [--focus TEXT] [--json]
+    python scan_unity.py [ROOT] --init [--pack DIR] [--profile compact|standard]
+                         [--focus TEXT] [--force] [--dry-run]
+
+Scan mode prints a short digest (Unity version, render pipeline, build scenes,
+assemblies, solution, VCS, subsystems, protected candidates). Every fact comes
+from a file under ROOT; nothing is invented. --init writes a starter pack whose
+claims cite only what the scan observed and whose checks all start as not_run.
+Runtime behavior, scene contents, and gameplay are never claimed.
+Exit 0 = success, 1 = invalid project or existing pack without --force.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import packlib as P  # noqa: E402
+import verify_compile as V  # noqa: E402
+
+KIT_TOOLS = Path(__file__).resolve().parent
+MAX_TEXT_BYTES = 5 * 1024 * 1024
+MAX_SCRIPT_BYTES = 512 * 1024
+MAX_SCAN_SCRIPTS = 4000
+CS_PER_TIER = (150, 800)
+KEY_PACKAGES = (
+    ("com.unity.render-pipelines.universal", "URP"),
+    ("com.unity.render-pipelines.high-definition", "HDRP"),
+    ("com.unity.visualeffectgraph", "VFX Graph"),
+    ("com.unity.inputsystem", "Input System"),
+    ("com.unity.ugui", "uGUI"),
+    ("com.unity.textmeshpro", "TextMeshPro"),
+    ("com.unity.timeline", "Timeline"),
+    ("com.unity.test-framework", "Test Framework"),
+    ("com.unity.netcode.gameobjects", "Netcode GO"),
+    ("com.unity.addressables", "Addressables"),
+    ("com.unity.localization", "Localization"),
+    ("com.unity.cinemachine", "Cinemachine"),
+    ("com.unity.visualscripting", "Visual Scripting"),
+)
+SERIALIZATION = {"0": "mixed", "1": "force_binary", "2": "force_text"}
+PROTECTED_DIRS = (
+    ("Assets/Plugins", "third-party native/managed plugins"),
+    ("Assets/TextMesh Pro", "imported TextMeshPro resources"),
+    ("Assets/ThirdParty", "third-party code and assets"),
+    ("Assets/Third Party", "third-party code and assets"),
+    ("Assets/Vendor", "third-party code and assets"),
+    ("Assets/AssetStoreTools", "Asset Store tooling"),
+)
+DESIGN_DOC = re.compile(r"(gdd|design|spec|readme|overview)", re.I)
+SCRIPT_REF = re.compile(r"m_Script:\s*\{fileID:\s*11500000,\s*guid:\s*([0-9a-fA-F]{32})")
+GUID_LINE = re.compile(r"^guid:\s*([0-9a-fA-F]{32})\s*$", re.M)
+TRIGGERS = ["package_or_unity_version_changed", "entry_path_changed", "source_changed",
+            "serialized_dependency_changed", "build_configuration_changed"]
+
+
+def _read(path, limit=MAX_TEXT_BYTES):
+    try:
+        path = Path(path)
+        if path.stat().st_size > limit:
+            return None
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def _asset_files(root):
+    assets = Path(root) / "Assets"
+    if not assets.is_dir():
+        return
+    for cur, dirs, files in os.walk(assets):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and not d.endswith("~"))
+        for name in sorted(files):
+            if name.endswith((".meta", "~")) or name.startswith("."):
+                continue
+            path = Path(cur) / name
+            yield path.relative_to(root).as_posix(), path
+
+
+def _guid_of(path):
+    text = _read(str(path) + ".meta", 64 * 1024)
+    match = GUID_LINE.search(text) if text else None
+    return match.group(1).lower() if match else None
+
+
+def _manifest(root):
+    text = _read(Path(root) / "Packages" / "manifest.json")
+    if not text:
+        return None
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    deps = data.get("dependencies") if isinstance(data, dict) else None
+    return deps if isinstance(deps, dict) else None
+
+
+def _build_scenes(root, guid_paths):
+    text = _read(Path(root) / "ProjectSettings" / "EditorBuildSettings.asset")
+    if text is None:
+        return None
+    scenes = []
+    for block in re.finditer(r"^\s*- enabled:\s*(\d)\s*\n((?:\s{4,}.*\n?)*)", text, re.M):
+        body = block.group(2)
+        path = re.search(r"^\s+path:[ \t]*(.*)$", body, re.M)
+        guid = re.search(r"^\s+guid:[ \t]*([0-9a-fA-F]{32})", body, re.M)
+        rel = path.group(1).strip() if path else ""
+        if not rel and guid:
+            rel = guid_paths.get(guid.group(1).lower(), "")
+        scenes.append({"path": rel, "enabled": block.group(1) == "1",
+                       "exists": bool(rel) and (Path(root) / rel).is_file()})
+    index = 0
+    for scene in scenes:
+        scene["build_index"] = index if scene["enabled"] else None
+        index += 1 if scene["enabled"] else 0
+    return scenes
+
+
+def _assemblies(root, files):
+    out = []
+    for rel, path in files:
+        if not rel.endswith(".asmdef"):
+            continue
+        text = _read(path, 256 * 1024)
+        try:
+            data = json.loads(text) if text else {}
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(data, dict) or not data.get("name"):
+            continue
+        platforms = data.get("includePlatforms") or []
+        constraints = data.get("defineConstraints") or []
+        is_test = ("UNITY_INCLUDE_TESTS" in constraints
+                   or "TestAssemblies" in (data.get("optionalUnityReferences") or []))
+        out.append({"name": data["name"], "path": rel,
+                    "root_namespace": data.get("rootNamespace") or "",
+                    "references": len(data.get("references") or []),
+                    "editor_only": platforms == ["Editor"], "is_test": is_test})
+    return out[:60]
+
+
+def _vcs(root):
+    rev = P.git_output(root, "rev-parse", "HEAD")
+    if rev is not None:
+        branch = P.git_output(root, "rev-parse", "--abbrev-ref", "HEAD") or "detached"
+        dirty = bool(P.git_output(root, "status", "--porcelain"))
+        return {"kind": "git", "branch": branch, "revision": rev, "dirty": dirty}
+    if (Path(root) / ".plastic").is_dir():
+        return {"kind": "plastic", "branch": None, "revision": None, "dirty": None}
+    return {"kind": "none", "branch": None, "revision": None, "dirty": None}
+
+
+def _subsystems(root, files):
+    scripts_root = None
+    for candidate in ("Assets/_Project/Scripts", "Assets/Scripts"):
+        if (Path(root) / candidate).is_dir():
+            scripts_root = candidate
+            break
+    base = scripts_root or "Assets"
+    counts = {}
+    for rel, _ in files:
+        if not rel.endswith(".cs") or not rel.startswith(base + "/"):
+            continue
+        parts = rel[len(base) + 1:].split("/")
+        if len(parts) > 1:
+            counts[parts[0]] = counts.get(parts[0], 0) + 1
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:12]
+    return [{"name": name, "path": f"{base}/{name}", "scripts": n} for name, n in ranked]
+
+
+def _protected(root, solutions):
+    root = Path(root)
+    items = [("ProjectSettings/**", "Unity project configuration; change only on explicit request")]
+    if (root / "Packages").is_dir():
+        items.append(("Packages/**", "package manifest and lock; change only on explicit request"))
+    for rel, reason in PROTECTED_DIRS:
+        if (root / rel).is_dir():
+            items.append((rel + "/**", reason))
+    if solutions:
+        items.append(("*.slnx, *.sln, *.csproj", "generated by Unity; never hand-edit"))
+    return items
+
+
+def _first_scene_scripts(root, scenes, guid_paths):
+    for scene in scenes or []:
+        if scene["enabled"] and scene["exists"]:
+            text = _read(Path(root) / scene["path"])
+            if text is None:
+                return []
+            seen, out = set(), []
+            for match in SCRIPT_REF.finditer(text):
+                guid = match.group(1).lower()
+                rel = guid_paths.get(guid)
+                if rel and rel.endswith(".cs") and rel not in seen:
+                    seen.add(rel)
+                    out.append(rel)
+            return out[:8]
+    return []
+
+
+def _runtime_initializers(files):
+    found, scanned = [], 0
+    for rel, path in files:
+        if not rel.endswith(".cs"):
+            continue
+        scanned += 1
+        if scanned > MAX_SCAN_SCRIPTS or len(found) >= 3:
+            break
+        text = _read(path, MAX_SCRIPT_BYTES)
+        if text and "RuntimeInitializeOnLoadMethod" in text:
+            found.append(rel)
+    return found
+
+
+def _focus_matches(files, focus):
+    tokens = [t for t in re.findall(r"[a-z0-9]+", (focus or "").lower()) if len(t) >= 3]
+    if not tokens:
+        return []
+    scored = []
+    for rel, _ in files:
+        if not rel.endswith((".cs", ".unity", ".prefab", ".asset")):
+            continue
+        low = rel.lower()
+        name = low.rsplit("/", 1)[-1]
+        score = sum(2 for t in tokens if t in name) + sum(1 for t in tokens if t in low)
+        if score:
+            scored.append((-score, rel))
+    return [rel for _, rel in sorted(scored)[:15]]
+
+
+def _design_docs(root):
+    docs = Path(root) / "docs"
+    out = []
+    if docs.is_dir():
+        for path in sorted(docs.rglob("*.md")):
+            rel = path.relative_to(root).as_posix()
+            if DESIGN_DOC.search(path.name) and len(out) < 5:
+                out.append(rel)
+    return out
+
+
+def scan_project(root, focus=None):
+    """Return a grounded dict of observable project facts (no model inference)."""
+    root = Path(root).resolve()
+    version_text = _read(root / "ProjectSettings" / "ProjectVersion.txt")
+    version_match = re.search(r"m_EditorVersion:\s*(\S+)", version_text or "")
+    if not version_match:
+        raise ValueError("not a Unity project: ProjectSettings/ProjectVersion.txt has no m_EditorVersion")
+    files = list(_asset_files(root))
+    guid_paths = {}
+    for rel, path in files:
+        if rel.endswith((".cs", ".unity")):
+            guid = _guid_of(path)
+            if guid:
+                guid_paths[guid] = rel
+    deps = _manifest(root)
+    pipeline = {"name": "unknown", "version": None}
+    if deps is not None:
+        pipeline = {"name": "Built-in", "version": None}
+        for name, label in KEY_PACKAGES[:2]:
+            if name in deps:
+                pipeline = {"name": label, "version": str(deps[name])}
+                break
+    packages = []
+    for name, label in KEY_PACKAGES:
+        if deps and name in deps:
+            packages.append({"id": name, "label": label, "version": str(deps[name])})
+    editor_text = _read(root / "ProjectSettings" / "EditorSettings.asset")
+    mode = re.search(r"m_SerializationMode:\s*(\d)", editor_text or "")
+    scenes = _build_scenes(root, guid_paths)
+    assemblies = _assemblies(root, files)
+    projects = [p[1] for p in V.find_projects(root)][:5]
+    counts = {"cs": 0, "unity": 0, "prefab": 0, "asset": 0, "asmdef": 0,
+              "editmode_tests": 0, "playmode_tests": 0}
+    for rel, _ in files:
+        suffix = rel.rsplit(".", 1)[-1] if "." in rel.rsplit("/", 1)[-1] else ""
+        if suffix in counts:
+            counts[suffix] += 1
+        if suffix == "cs" and "/EditMode/" in rel:
+            counts["editmode_tests"] += 1
+        elif suffix == "cs" and "/PlayMode/" in rel:
+            counts["playmode_tests"] += 1
+    small, medium = CS_PER_TIER
+    tier = "small" if counts["cs"] < small else ("medium" if counts["cs"] < medium else "large")
+    instructions = [n for n in ("AGENTS.md", "CLAUDE.md", ".cursor/rules",
+                                ".github/copilot-instructions.md") if (root / n).exists()]
+    return {
+        "root": root.name,
+        "unity_version": version_match.group(1),
+        "serialization_mode": SERIALIZATION.get(mode.group(1)) if mode else None,
+        "render_pipeline": pipeline,
+        "packages": packages,
+        "package_count": len(deps) if deps else 0,
+        "build_scenes": scenes,
+        "assemblies": assemblies,
+        "projects": projects,
+        "dotnet_available": bool(shutil.which("dotnet")),
+        "unity_locked": V.detect_unity_lock(root),
+        "vcs": _vcs(root),
+        "counts": counts,
+        "tier": tier,
+        "subsystems": _subsystems(root, files),
+        "protected": _protected(root, projects),
+        "entry_scripts": _first_scene_scripts(root, scenes, guid_paths),
+        "runtime_initializers": _runtime_initializers(files),
+        "instructions": instructions,
+        "existing_pack": (root / "docs" / "ai-workflow" / "index.json").is_file(),
+        "design_docs": _design_docs(root),
+        "focus": focus,
+        "focus_matches": _focus_matches(files, focus),
+    }
+
+
+def enabled_scenes(data):
+    return [s for s in (data["build_scenes"] or []) if s["enabled"] and s["exists"]]
+
+
+def render_scan_markdown(data):
+    """Short grounded digest for the agent (typically under 1,200 tokens)."""
+    rp = data["render_pipeline"]
+    c = data["counts"]
+    vcs = data["vcs"]
+    lines = [
+        f"# Unity scan: {data['root']}",
+        f"Unity {data['unity_version']} | {rp['name']}{' ' + rp['version'] if rp['version'] else ''}"
+        f" | serialization {data['serialization_mode'] or 'unknown'}"
+        f" | tier {data['tier']} (cs {c['cs']}, scenes {c['unity']}, prefabs {c['prefab']},"
+        f" assets {c['asset']}, asmdef {c['asmdef']})",
+        "VCS: " + (f"git {vcs['branch']}@{vcs['revision'][:7]} ({'dirty' if vcs['dirty'] else 'clean'})"
+                   if vcs["kind"] == "git" else vcs["kind"])
+        + " | solution: " + (", ".join(data["projects"][:2]) or "none")
+        + f" | dotnet {'yes' if data['dotnet_available'] else 'no'}"
+        + f" | editor lock {'yes' if data['unity_locked'] else 'no'}",
+    ]
+    scenes = data["build_scenes"]
+    if scenes is None:
+        lines.append("Build scenes: EditorBuildSettings.asset not found")
+    else:
+        lines.append("Build scenes: " + ("; ".join(
+            f"{s['build_index']} {s['path'] or '?'}" for s in scenes if s["enabled"]) or "none enabled"))
+    if data["entry_scripts"]:
+        lines.append("Entry scripts (first scene): " + ", ".join(
+            p.rsplit("/", 1)[-1] for p in data["entry_scripts"]))
+    if data["runtime_initializers"]:
+        lines.append("RuntimeInitializeOnLoad: " + ", ".join(data["runtime_initializers"]))
+    if data["assemblies"]:
+        lines.append("Assemblies: " + "; ".join(
+            f"{a['name']}{' [tests]' if a['is_test'] else ''}{' [editor]' if a['editor_only'] else ''}"
+            for a in data["assemblies"][:8]))
+    if data["packages"]:
+        lines.append(f"Packages ({data['package_count']} total): " + ", ".join(
+            f"{p['label']} {p['version']}" for p in data["packages"]))
+    if data["subsystems"]:
+        lines.append("Subsystems: " + ", ".join(
+            f"{s['name']} ({s['scripts']})" for s in data["subsystems"]))
+    lines.append("Protected candidates: " + "; ".join(p for p, _ in data["protected"]))
+    lines.append("Instructions: " + (", ".join(data["instructions"]) or "none")
+                 + f" | existing pack: {'yes' if data['existing_pack'] else 'no'}")
+    if data["design_docs"]:
+        lines.append("Design doc candidates (not read): " + ", ".join(data["design_docs"]))
+    if data["focus"]:
+        lines.append(f"Focus '{data['focus']}': " + (", ".join(data["focus_matches"]) or "no path match"))
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Pack bootstrap
+# ---------------------------------------------------------------------------
+
+def _clean(text):
+    return str(text).replace("|", "/").replace("\n", " ").strip()
+
+
+class _Claims:
+    def __init__(self):
+        self.items = []
+        self.ids = {}
+
+    def add(self, key, label, path, text, deps, inval, limit):
+        cid = f"C-{len(self.items) + 1:03d}"
+        self.ids[key] = cid
+        self.items.append((cid, label, path, _clean(text), deps, inval, _clean(limit)))
+        return cid
+
+    def lines(self):
+        return [f"- [{cid} | {label} | {path} | snapshot] {text} | deps: {deps or 'none'} "
+                f"| invalidates: {inval} | limit: {limit}"
+                for cid, label, path, text, deps, inval, limit in self.items]
+
+
+def _build_claims(data):
+    cl = _Claims()
+    cl.add("unity", "source_verified", "ProjectSettings/ProjectVersion.txt",
+           f"Declared editor version is {data['unity_version']}.", None,
+           "package_or_unity_version_changed", "running editor version unknown")
+    rp = data["render_pipeline"]
+    if data["package_count"]:
+        cl.add("packages", "source_verified", "Packages/manifest.json",
+               f"Manifest declares {data['package_count']} packages; render pipeline {rp['name']}"
+               f"{' ' + rp['version'] if rp['version'] else ''}.", None,
+               "package_or_unity_version_changed", "resolved package versions not checked")
+    if data["serialization_mode"]:
+        cl.add("serialization", "source_verified", "ProjectSettings/EditorSettings.asset",
+               f"Asset serialization mode is {data['serialization_mode']}.", None,
+               "build_configuration_changed", "setting read from file, not from the editor")
+    scenes = enabled_scenes(data)
+    if data["build_scenes"] is not None:
+        listing = ", ".join(f"{s['path'] or '?'} ({s['build_index']})" for s in
+                            [x for x in data["build_scenes"] if x["enabled"]]) or "none enabled"
+        cl.add("build", "source_verified", "ProjectSettings/EditorBuildSettings.asset",
+               f"Enabled build scenes in order: {listing}.", None,
+               "build_configuration_changed,entry_path_changed", "not opened in the editor")
+    if scenes:
+        scripts = ", ".join(p.rsplit("/", 1)[-1] for p in data["entry_scripts"]) or "none resolved"
+        cl.add("entry", "serialized_verified", scenes[0]["path"],
+               f"First enabled build scene; serialized scripts resolved through .meta GUIDs: {scripts}.",
+               cl.ids.get("build"), "serialized_dependency_changed,entry_path_changed",
+               "scene contents not condensed or opened during bootstrap")
+    main_asm = next((a for a in data["assemblies"] if not a["is_test"] and not a["editor_only"]), None)
+    if main_asm:
+        cl.add("assembly", "source_verified", main_asm["path"],
+               f"Assembly {main_asm['name']} (root namespace {main_asm['root_namespace'] or 'none'}, "
+               f"{main_asm['references']} references).", None, "source_changed",
+               "other assemblies listed in the scan only")
+    test_asm = next((a for a in data["assemblies"] if a["is_test"]), None)
+    if test_asm:
+        cl.add("tests", "source_verified", test_asm["path"],
+               f"Test assembly {test_asm['name']} exists; tests were not run.", None,
+               "test_environment_changed,source_changed", "no test result observed")
+    if data["projects"]:
+        cl.add("solution", "source_verified", data["projects"][0],
+               "Generated solution/project used for the compiler check.", None, "toolchain_changed",
+               "generated by Unity; may be stale until the editor regenerates it")
+    if data["runtime_initializers"]:
+        cl.add("runtime", "source_verified", data["runtime_initializers"][0],
+               "File contains a RuntimeInitializeOnLoadMethod hook.", None, "source_changed",
+               "execution order not observed")
+    return cl
+
+
+def _routes_and_increments(data, claims, focus_path, pack_rel):
+    ids = claims.ids
+    scenes = enabled_scenes(data)
+    checks = "V-001, V-002, V-003"
+    if scenes:
+        start = f"{scenes[0]['path']} ({ids['entry']})"
+        title = "Startup and entry scene"
+    else:
+        start = "Assets (no enabled build scene found; trace the requested path first)"
+        title = "Trace the requested path"
+    routes = [
+        "### R-001 " + title,
+        f"Start: {start}",
+        "State owner and scene/assets: unknown until a task traces it",
+        "Invariants: none recorded; add them from the first traced task",
+        "Protected areas: P-001",
+        "Required integration step: edit scenes and prefabs through the editor, never fabricate GUIDs",
+        f"Checks: {checks}",
+    ]
+    if focus_path:
+        routes += ["", f"### R-002 Focus: {_clean(data['focus'])[:60]}",
+                   f"Start: {focus_path}",
+                   "State owner and scene/assets: unknown until traced",
+                   "Invariants: none recorded",
+                   "Protected areas: P-001",
+                   "Required integration step: trace callers and serialized wiring before editing",
+                   "Checks: V-002, V-003"]
+    inc = [
+        "### I-001 Entry scene compiles and boots",
+        "Hard depends on: none",
+        "Soft depends on: none",
+        "Verification depends on: V-002",
+        "Exit check: V-002",
+        "Status: not_started",
+    ]
+    return routes, inc
+
+
+def _protected_lines(data):
+    return [f"- [P-{i:03d}] {path} | reason: {reason}"
+            for i, (path, reason) in enumerate(data["protected"][:8], 1)]
+
+
+def _context_md(data, claims, pack_rel):
+    c = data["counts"]
+    scenes = enabled_scenes(data)
+    ids = claims.ids
+    vcs = data["vcs"]
+    subs = "; ".join(f"{s['name']}: {s['scripts']} scripts ({s['path']})" for s in data["subsystems"]) \
+        or "none detected under Assets"
+    design = ("Candidate design documents (not read during bootstrap): " + ", ".join(data["design_docs"])
+              if data["design_docs"] else "No design document found. Unknown.")
+    entry = (f"First enabled build scene is {scenes[0]['path']} ({ids['entry']}); "
+             "provisional until confirmed in the editor." if scenes
+             else "No enabled build scene found; startup path unknown.")
+    tools = (f"dotnet {'available' if data['dotnet_available'] else 'not found'}; "
+             f"solution {', '.join(data['projects'][:2]) or 'none found'}; "
+             f"editor lock {'present' if data['unity_locked'] else 'absent'}; "
+             f"test scripts: {c['editmode_tests']} EditMode, {c['playmode_tests']} PlayMode. "
+             "No check has been run by bootstrap.")
+    rev = vcs["revision"][:7] if vcs["revision"] else "unavailable"
+    first = next(iter(claims.ids.values()))
+    return "\n".join([
+        f"# Project context ({data['root']})",
+        "",
+        "## 1. Provenance and coverage",
+        f"Snapshot: {date.today().isoformat()}, source_kind {vcs['kind']}, revision {rev}.",
+        "Read by scan: project settings, package manifest, build settings, asmdef files, "
+        "script .meta GUIDs, and the first enabled scene's script references.",
+        "",
+        "## 2. Pack profile and tier",
+        f"Tier {data['tier']} (approximate scan counts: {c['cs']} scripts, {c['unity']} scenes, "
+        f"{c['prefab']} prefabs, {c['asset']} assets).",
+        "",
+        "## 3. Protected areas",
+        *_protected_lines(data),
+        "",
+        "## 4. Intended experience and design conflicts",
+        design,
+        "",
+        "## 5. Stack and version evidence",
+        f"Editor {ids['unity']}; packages and render pipeline "
+        f"{ids.get('packages', 'not declared')}.",
+        "",
+        "## 6. Entry and startup path",
+        entry,
+        "",
+        "## 7. Subsystem map",
+        subs,
+        "",
+        "## 8. Representative paths",
+        "Not traced during bootstrap. Trace the first task and add a grounded route.",
+        "",
+        "## 9. Scene, prefab, and config bindings",
+        ("Entry scene script references: " + ids["entry"] if "entry" in ids
+         else "No entry scene bindings read."),
+        "",
+        "## 10. Feature state split",
+        "Source, wiring, and execution are unknown per feature until a task traces them.",
+        "",
+        "## 11. Claims",
+        *claims.lines(),
+        "",
+        "## 12. Detailed findings",
+        "### F-001 Nothing was executed during bootstrap",
+        "Class: verification gap | Confidence: high | Basis: static",
+        f"Evidence: {first}",
+        "Impact and trigger conditions: every claim is static; compile, EditMode, PlayMode, "
+        "and build behavior are unobserved.",
+        "Smallest follow-up and acceptance: V-002 (I-001)",
+        "",
+        "## 12b. Closed findings",
+        "None.",
+        "",
+        "## 13. Overflow finding stubs",
+        "None.",
+        "",
+        "## 14. Available tools and tests",
+        tools,
+        "",
+        "## 15. Not inspected",
+        "Script bodies, prefab and ScriptableObject contents, scenes other than the first, "
+        "package sources, art/audio assets, gameplay behavior, and anything at runtime.",
+        "",
+    ])
+
+
+def _matrix_md(data, pack_rel):
+    entry = enabled_scenes(data)
+    scene = entry[0]["path"] if entry else "the entry scene"
+    tool = f"{pack_rel}/tools/uwk.py"
+    return "\n".join([
+        f"# Validation matrix ({data['root']})",
+        "",
+        "### V-001 Pack validates mechanically",
+        "Covers: R-001",
+        "Mode: static",
+        "Preconditions and environment: Python 3.9+ on PATH",
+        f"Runner or exact manual input path: python {tool} check .",
+        "Expected observable result: 0 error(s)",
+        "Status: not_run",
+        "Observed result and evidence location: none yet",
+        "Remaining limit or next action: run after the pack is reviewed",
+        "",
+        "### V-002 C# compiles",
+        "Covers: R-001, F-001",
+        "Mode: static",
+        "Preconditions and environment: dotnet on PATH; Unity-generated solution present",
+        f"Runner or exact manual input path: python {tool} compile .",
+        "Expected observable result: COMPILE_STATUS: OK (0 errors)",
+        "Status: not_run",
+        "Observed result and evidence location: none yet",
+        "Remaining limit or next action: source-level check only; does not replace a Unity import",
+        "",
+        "### V-003 Entry scene loads in the editor",
+        "Covers: R-001, F-001",
+        "Mode: editor-interactive",
+        "Preconditions and environment: Unity editor connected, isolated save data",
+        f"Runner or exact manual input path: open {scene}, enter Play Mode, read the console",
+        "Expected observable result: scene loads and Play Mode starts without console errors",
+        "Status: not_run",
+        "Observed result and evidence location: none yet",
+        "Remaining limit or next action: needs an editor connection and user authorization",
+        "",
+    ])
+
+
+def _agent_md(data, claims, routes, incs, pack_rel, profile):
+    scenes = enabled_scenes(data)
+    ids = claims.ids
+    start = (f"`{scenes[0]['path']}` (provisional, see {ids['entry']})" if scenes
+             else "no enabled build scene found")
+    pids = ", ".join(f"P-{i:03d}" for i in range(1, len(data["protected"][:8]) + 1))
+    tool = f"{pack_rel}/tools"
+    head = [
+        f"# Agent profile ({data['root']})",
+        "",
+        f"Start at {start}. Facts: `project-context.md`. "
+        + ("Routes: `development-workflow.md`." if profile == "standard"
+           else "Routes and increments are below."),
+        f"Protected areas: {pids}.",
+        "Architecture policy: conform.",
+        "Loop: task contract, trace before editing, smallest complete change, integrate in the scene, "
+        "verify by risk, finish with evidence.",
+        "",
+        "Read applicable repository instructions first; read `sessions/<branch-slug>__<actor-slug>.md` "
+        "when resuming.",
+        f"List routes with `python {tool}/uwk.py context .`, then add `--route R-001`. "
+        f"Read source as a skeleton: `python {tool}/uwk.py context . --file <path.cs> --compact`; "
+        "find symbols with `--symbol <Name>`; condense scenes with `--file <scene> --filter <term>`.",
+        f"After edits run `python {tool}/uwk.py check .` and `python {tool}/uwk.py compile .`; "
+        f"after merges run `python {tool}/uwk.py refresh .`.",
+        "Check freshness before using claims. Without Python, follow route IDs and claim dependencies "
+        "in their canonical files.",
+    ]
+    if profile == "standard":
+        return "\n".join(head) + "\n"
+    return "\n".join(head + ["", "## Task routes", *routes, "", "## Increments", *incs]) + "\n"
+
+
+def _workflow_md(data, routes, incs):
+    return "\n".join([f"# Development workflow ({data['root']})", "", "## Task routes", *routes,
+                      "", "## Increments", *incs]) + "\n"
+
+
+def _readme_md(data, pack_rel):
+    return "\n".join([
+        f"# AI workflow pack ({data['root']})",
+        "",
+        "Generated by unity-workflow-kit from observed project files. Claims are static; "
+        "all checks start as not_run.",
+        "",
+        "- `agent.md`: operating loop and loading procedure",
+        "- `project-context.md`: facts, claims, findings, limits",
+        "- `development-workflow.md`: routes and increments",
+        "- `validation-matrix.md`: checks and their outcomes (the only home for status)",
+        "- `sessions/`: one handoff per branch and actor",
+        "- `index.json`: generated navigation; never hand-edit",
+        "",
+        f"Start: `python {pack_rel}/tools/uwk.py context .`; validate: "
+        f"`python {pack_rel}/tools/uwk.py check .`.",
+        "",
+    ])
+
+
+def _session_md(data, claims, branch, actor, profile, pack_rel):
+    scenes = enabled_scenes(data)
+    entry = scenes[0]["path"] if scenes else "none"
+    vcs = data["vcs"]
+    rev = vcs["revision"][:7] if vcs["revision"] else "unavailable"
+    return "\n".join([
+        f"# Session {P.slug(branch)}__{P.slug(actor)}",
+        "",
+        f"Date and source snapshot: {date.today().isoformat()}, {vcs['kind']} revision {rev}",
+        "User goal and authorized scope: bootstrap the workflow pack only; no gameplay or project source changed",
+        f"Project root / selected entry path: . / {entry} (provisional)",
+        f"Pack profile: {profile}",
+        f"Files created or updated: all files in {pack_rel}, AGENTS.md section",
+        "Coverage: see project-context.md section 15 (Not inspected)",
+        "Key facts (claim IDs): " + ", ".join(claims.ids.values()),
+        "Decisions made, proposed, unresolved: entry scene provisional; routes need the first traced task",
+        "Checks run this session (IDs only; see validation matrix): none",
+        "Checks not run and why: V-001, V-002, V-003 (not run during bootstrap)",
+        "Blockers, missing access, pending integration: editor connection for V-003",
+        "Next executable increment and acceptance: I-001, acceptance V-002",
+        "Resume instructions and isolated test data: use an isolated save slot; do not touch protected areas",
+        "",
+    ])
+
+
+def _agents_section(data, pack_rel):
+    scenes = enabled_scenes(data)
+    start = scenes[0]["path"] if scenes else "unknown (no enabled build scene)"
+    pids = ", ".join(f"P-{i:03d}" for i in range(1, len(data["protected"][:8]) + 1))
+    tool = f"{pack_rel}/tools/uwk.py"
+    return "\n".join([
+        f"## AI workflow: {data['root']}",
+        "",
+        f"Read this section and `{pack_rel}/agent.md` for every task; they never override the design intent.",
+        f"Startup: {start}. Unity {data['unity_version']}.",
+        f"Routes: `python {tool} context .` then `--route R-###`; load only the selected route and its claims.",
+        f"Protected areas: {pids}. Do not touch them without task-specific authority.",
+        "Source existence, serialized wiring, and runtime execution are separate claims.",
+        f"Check status lives only in `{pack_rel}/validation-matrix.md`.",
+        "Done means: diff reviewed, affected claims refreshed, session updated, "
+        "and pack check plus compile reported apart from play verification.",
+        "",
+    ])
+
+
+def _merge_agents(existing, section):
+    text = existing.decode("utf-8") if existing else ""
+    nl = "\r\n" if "\r\n" in text else "\n"
+    block = P.AGENTS_BEGIN + nl + section.strip("\n").replace("\n", nl) + nl + P.AGENTS_END
+    a, b = text.find(P.AGENTS_BEGIN), text.find(P.AGENTS_END)
+    if a != -1 and b > a:
+        return (text[:a] + block + text[b + len(P.AGENTS_END):]).encode("utf-8")
+    if text and not text.endswith(nl):
+        text += nl
+    if text:
+        text += nl
+    return (text + block + nl).encode("utf-8")
+
+
+def _index_json(data, claims, pack_rel, profile, routes):
+    ids = claims.ids
+    scenes = enabled_scenes(data)
+    vcs = data["vcs"]
+    stack = [{"name": "Unity Editor (declared)", "version": data["unity_version"],
+              "claim_ids": [ids["unity"]]}]
+    if "packages" in ids:
+        rp = data["render_pipeline"]
+        stack.append({"name": f"Render pipeline: {rp['name']}", "version": rp["version"],
+                      "claim_ids": [ids["packages"]],
+                      **({} if rp["version"] else {"note": "no version declared in the manifest"})})
+    limits = ["bootstrap scan only; scripts, prefabs, and runtime not inspected",
+              "no Unity Editor, PlayMode, or build run"]
+    if vcs["kind"] != "git":
+        limits.append("no git revision recorded")
+    document = "development-workflow.md" if profile == "standard" else "agent.md"
+    return {
+        "format": "unity-project-workflow-index",
+        "format_version": "1.2",
+        "workflow_version": "1",
+        "profile": profile,
+        "project": {"root": ".", "product_type": "unity_project", "tier": data["tier"]},
+        "snapshot": {"observed_date": date.today().isoformat(), "source_kind": vcs["kind"],
+                     "revision": vcs["revision"], "dirty": vcs["dirty"],
+                     "completeness_limits": limits},
+        "documents": [],
+        "entry_points": ([{"id": "entry-scene", "path": scenes[0]["path"], "path_state": "existing",
+                           "kind": "startup_scene", "certainty": "provisional",
+                           "claim_ids": [ids["entry"]]}] if scenes else []),
+        "stack": stack,
+        "task_routes": [{"id": rid, "title": title, "document": document, "check_ids": checks}
+                        for rid, title, checks in routes],
+        "refresh_triggers": list(TRIGGERS),
+    }
+
+
+def bootstrap_pack(root, pack="docs/ai-workflow", focus=None, profile="compact", force=False,
+                   dry_run=False, actor=None, branch=None):
+    """Write a grounded starter pack. Returns a summary dict; raises ValueError on misuse."""
+    root = Path(root).resolve()
+    if profile not in ("compact", "standard"):
+        raise ValueError("profile must be compact or standard")
+    pack_path = (root / pack).resolve()
+    try:
+        pack_rel = pack_path.relative_to(root).as_posix()
+    except ValueError as exc:
+        raise ValueError(f"pack directory must be inside the repository: {pack}") from exc
+    if (pack_path / "index.json").is_file() and not force:
+        raise ValueError(f"pack already exists at {pack_rel}; refresh it with `uwk.py refresh` "
+                         "or pass --force to regenerate")
+    data = scan_project(root, focus)
+    claims = _build_claims(data)
+    focus_path = next((m for m in data["focus_matches"] if (root / m).exists()), None)
+    routes, incs = _routes_and_increments(data, claims, focus_path, pack_rel)
+    branch = branch or P.current_branch(root) or "main"
+    actor = actor or P.current_actor(root)
+    route_rows = [("R-001", "Startup and entry scene", ["V-001", "V-002", "V-003"])]
+    if focus_path:
+        route_rows.append(("R-002", f"Focus: {_clean(focus)[:60]}", ["V-002", "V-003"]))
+    files = {
+        f"{pack_rel}/agent.md": _agent_md(data, claims, routes, incs, pack_rel, profile),
+        f"{pack_rel}/project-context.md": _context_md(data, claims, pack_rel),
+        f"{pack_rel}/validation-matrix.md": _matrix_md(data, pack_rel),
+        f"{pack_rel}/{P.session_relpath(branch, actor)}": _session_md(
+            data, claims, branch, actor, profile, pack_rel),
+    }
+    if profile == "standard":
+        files[f"{pack_rel}/development-workflow.md"] = _workflow_md(data, routes, incs)
+        files[f"{pack_rel}/README.md"] = _readme_md(data, pack_rel)
+    agents_path = root / "AGENTS.md"
+    existing = agents_path.read_bytes() if agents_path.is_file() else b""
+    agents_bytes = _merge_agents(existing, _agents_section(data, pack_rel))
+    index = _index_json(data, claims, pack_rel, profile, route_rows)
+    tools, missing = [], []
+    for name in P.PACK_TOOLS:
+        (tools if (KIT_TOOLS / name).is_file() else missing).append(name)
+    result = {"pack": pack_rel, "profile": profile, "dry_run": bool(dry_run),
+              "files": sorted(list(files) + [f"{pack_rel}/index.json", "AGENTS.md"]),
+              "tools": tools, "missing_tools": missing, "claims": len(claims.items),
+              "agents_md": "updated" if existing else "created"}
+    if dry_run:
+        return result
+    for rel, text in files.items():
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(text.replace("\r\n", "\n").encode("utf-8"))
+    agents_path.write_bytes(agents_bytes)
+    (pack_path / "index.json").write_text(P.render_index(index), encoding="utf-8", newline="\n")
+    tools_dir = pack_path / "tools"
+    tools_dir.mkdir(parents=True, exist_ok=True)
+    if tools_dir.resolve() != KIT_TOOLS:
+        for name in tools:
+            shutil.copyfile(KIT_TOOLS / name, tools_dir / name)
+    P.refresh_index(root, pack_path)
+    return result
+
+
+def main(argv=None):
+    argv = list(sys.argv if argv is None else argv)
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("root", nargs="?", default=".")
+    ap.add_argument("--focus", help="subsystem or feature to rank paths for")
+    ap.add_argument("--json", action="store_true", help="print the scan as JSON")
+    ap.add_argument("--init", action="store_true", help="write a starter pack")
+    ap.add_argument("--pack", default="docs/ai-workflow")
+    ap.add_argument("--profile", choices=("compact", "standard"), default="compact")
+    ap.add_argument("--force", action="store_true", help="regenerate an existing pack")
+    ap.add_argument("--dry-run", action="store_true", help="with --init: list files, write nothing")
+    ap.add_argument("--actor")
+    ap.add_argument("--branch")
+    args = ap.parse_args(argv[1:])
+    try:
+        if args.init:
+            result = bootstrap_pack(args.root, args.pack, args.focus, args.profile, args.force,
+                                    args.dry_run, args.actor, args.branch)
+            print(json.dumps(result, indent=2))
+            return 0
+        data = scan_project(args.root, args.focus)
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(json.dumps(data, indent=2) if args.json else render_scan_markdown(data), end="\n" if args.json else "")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
+<!-- END file: tools/scan_unity.py -->
+
+<!-- BEGIN file: tools/uwk.py -->
+#!/usr/bin/env python3
+"""Unified CLI for unity-workflow-kit (v2.0.0).
+
+Usage:
+    python uwk.py scan    [ROOT] [--focus TEXT] [--json]
+    python uwk.py init    [ROOT] [--pack DIR] [--focus TEXT] [--profile compact|standard]
+                          [--force] [--dry-run] [--install-hooks]
+    python uwk.py context [ROOT] [--pack DIR] [--route R-###] [--file PATH] [--method M]
+                          [--filter TERM] [--symbol NAME] [--compact] [--public-only]
+                          [--no-sessions] [--max-chars N] [--stats]
+    python uwk.py refresh [ROOT] [--pack DIR] [--since REV | --changed P ...] [--vcs MODE]
+                          [--trigger TOKEN] [--no-references] [--update-index] [--json]
+    python uwk.py check   [ROOT] [--pack DIR] [--compile] [--project PATH]
+                          [--fix-index] [--verbose] [--json]
+    python uwk.py compile [ROOT] [--project PATH] [--timeout N] [--json]
+    python uwk.py handoff [ROOT] [--pack DIR] [--actor A] [--branch B] [--content-file F]
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+TOOLS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS_DIR))
+import context as ctx_tool  # noqa: E402
+import packlib as P  # noqa: E402
+import scan_unity  # noqa: E402
+import suspects  # noqa: E402
+import validate_pack  # noqa: E402
+import verify_compile  # noqa: E402
+
+
+def _cmd_init(rest):
+    ap = argparse.ArgumentParser(prog="uwk.py init")
+    ap.add_argument("root", nargs="?", default=".")
+    ap.add_argument("--pack", default="docs/ai-workflow")
+    ap.add_argument("--focus")
+    ap.add_argument("--profile", choices=("compact", "standard"), default="compact")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--install-hooks", action="store_true")
+    ap.add_argument("--actor")
+    ap.add_argument("--branch")
+    args = ap.parse_args(rest)
+    try:
+        result = scan_unity.bootstrap_pack(
+            args.root, args.pack, args.focus, args.profile,
+            args.force, args.dry_run, args.actor, args.branch)
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2))
+    if args.dry_run:
+        return 0
+    val_code = validate_pack.main(["validate_pack.py", args.root, args.pack])
+    if val_code != 0:
+        return val_code
+    if args.install_hooks:
+        root = Path(args.root).resolve()
+        if (root / ".git").exists():
+            try:
+                import install_hooks
+            except ImportError:
+                print("uwk init: install_hooks.py not present in this directory; skipped hooks",
+                      file=sys.stderr)
+            else:
+                install_hooks.main(["install_hooks.py", str(root), "--pack", args.pack])
+    return 0
+
+
+def _cmd_refresh(rest):
+    ap = argparse.ArgumentParser(prog="uwk.py refresh")
+    ap.add_argument("root", nargs="?", default=".")
+    ap.add_argument("--pack", default="docs/ai-workflow")
+    ap.add_argument("--since")
+    ap.add_argument("--changed", nargs="+")
+    ap.add_argument("--vcs", choices=("auto", "git", "plastic"), default="auto")
+    ap.add_argument("--trigger", action="append", default=[])
+    ap.add_argument("--no-references", action="store_true")
+    ap.add_argument("--update-index", action="store_true",
+                    help="refresh index.json documents and snapshot after computing suspects")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args(rest)
+
+    cmd = ["suspects.py", args.root, "--pack", args.pack, "--vcs", args.vcs]
+    if args.changed:
+        cmd += ["--changed"] + list(args.changed)
+    elif args.since:
+        cmd += ["--since", args.since]
+    else:
+        cmd += ["--since-index"]
+    for tok in args.trigger:
+        cmd += ["--trigger", tok]
+    if args.no_references:
+        cmd.append("--no-references")
+    if args.json:
+        cmd.append("--json")
+    code = suspects.main(cmd)
+    if code == 0 and args.update_index:
+        root = Path(args.root).resolve()
+        pack = (root / args.pack).resolve() if not Path(args.pack).is_absolute() else Path(args.pack).resolve()
+        try:
+            idx_path, changed = P.refresh_index(root, pack, update_snapshot=True)
+            if not args.json:
+                rel = idx_path.relative_to(root).as_posix()
+                print(f"{rel} {'updated' if changed else 'already current'}")
+        except (ValueError, OSError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+    return code
+
+
+def main(argv=None):
+    argv = list(sys.argv if argv is None else argv)
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    sub, rest = argv[1], argv[2:]
+    if sub == "scan":
+        return scan_unity.main(["scan_unity.py"] + rest)
+    if sub == "init":
+        return _cmd_init(rest)
+    if sub == "context":
+        if not rest or rest[0].startswith("-"):
+            rest = ["."] + rest
+        return ctx_tool.main(["context.py"] + rest)
+    if sub == "refresh":
+        return _cmd_refresh(rest)
+    if sub == "check":
+        if not rest or rest[0].startswith("-"):
+            rest = ["."] + rest
+        return validate_pack.main(["validate_pack.py"] + rest)
+    if sub == "compile":
+        if not rest or rest[0].startswith("-"):
+            rest = ["."] + rest
+        return verify_compile.main(["verify_compile.py"] + rest)
+    if sub == "handoff":
+        return P.main(["packlib.py", "save-handoff"] + rest)
+    print(f"unknown subcommand: {sub}\nRun `uwk.py --help` for usage.", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
+<!-- END file: tools/uwk.py -->
+
 <!-- BEGIN file: tools/install_hooks.py -->
 #!/usr/bin/env python3
 """Install the versioned Git hooks for this workflow kit.
@@ -3659,12 +5454,14 @@ def configure_attributes(root, pack="docs/ai-workflow"):
     except ValueError:
         raise ValueError("pack directory must be inside the repository")
     wanted = [f"{pack_rel}/index.json merge=ours"]
-    try:
-        bundle = (KIT / "dist/Unity_Workflow_Agent_Generator_bundle.md").resolve().relative_to(root)
-    except ValueError:
-        bundle = None
-    if bundle is not None:
-        wanted.append(f"{bundle.as_posix()} merge=ours")
+    for rel_bundle in ("dist/Unity_Workflow_Agent_Generator_bundle.md",
+                       "dist/Unity_Workflow_Agent_Generator_lite.md"):
+        try:
+            bundle = (KIT / rel_bundle).resolve().relative_to(root)
+        except ValueError:
+            bundle = None
+        if bundle is not None:
+            wanted.append(f"{bundle.as_posix()} merge=ours")
     missing = []
     for rule in wanted:
         attr_path = rule.split()[0].lstrip("/")
@@ -3775,11 +5572,14 @@ def main():
     pack = C.pack_dir(repo)
     if not pack:
         return 0
-    packlib = C.find_tool(repo, C.find_kit(repo), "packlib.py")
+    kit = C.find_kit(repo)
+    packlib = C.find_tool(repo, kit, "packlib.py")
     if not packlib:
         return 0
     result = C.run_python(packlib, "index", repo, "--pack", pack)
     C.emit(result)
+    if result.returncode == 0:
+        C.hint_suspects(repo, kit, pack)
     return result.returncode
 
 
@@ -3804,11 +5604,14 @@ def main():
     pack = C.pack_dir(repo)
     if not pack:
         return 0
-    packlib = C.find_tool(repo, C.find_kit(repo), "packlib.py")
+    kit = C.find_kit(repo)
+    packlib = C.find_tool(repo, kit, "packlib.py")
     if not packlib:
         return 0
     result = C.run_python(packlib, "index", repo, "--pack", pack)
     C.emit(result)
+    if result.returncode == 0:
+        C.hint_suspects(repo, kit, pack)
     return result.returncode
 
 
@@ -3858,16 +5661,19 @@ def main():
         if result.returncode != 0:
             print("pre-commit: bundle rebuild failed; commit blocked", file=sys.stderr)
             return 1
-        if output.exists():
-            try:
-                rel = output.resolve().relative_to(repo)
-            except ValueError:
-                rel = None
-            if rel is not None:
-                run = C.git(repo, "add", "--", rel.as_posix())
-                if run.returncode != 0:
-                    C.emit(run)
-                    return 1
+        for bundle_name in ("Unity_Workflow_Agent_Generator_bundle.md",
+                            "Unity_Workflow_Agent_Generator_lite.md"):
+            bpath = kit / "dist" / bundle_name
+            if bpath.exists() and not C.is_ignored(repo, bpath):
+                try:
+                    rel = bpath.resolve().relative_to(repo)
+                except ValueError:
+                    rel = None
+                if rel is not None:
+                    run = C.git(repo, "add", "--", rel.as_posix())
+                    if run.returncode != 0:
+                        C.emit(run)
+                        return 1
 
     pack = C.pack_dir(repo)
     if pack:
@@ -4007,4 +5813,36 @@ def emit(result):
         sys.stdout.write(result.stdout)
     if result.stderr:
         sys.stderr.write(result.stderr)
+
+
+def hint_suspects(repo, kit, pack):
+    """Print a non-blocking one-line hint if claims became suspect since snapshot."""
+    import json
+    index_file = Path(pack) / "index.json"
+    if not index_file.is_file():
+        return
+    try:
+        index = json.loads(index_file.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, json.JSONDecodeError):
+        return
+    rev = (index.get("snapshot") or {}).get("revision") if isinstance(index, dict) else None
+    if not rev:
+        return
+    suspects_tool = find_tool(repo, kit, "suspects.py")
+    if not suspects_tool:
+        return
+    res = run_python(suspects_tool, repo, "--pack", pack, "--since-index", "--json", "--no-references")
+    if res.returncode != 0 or not res.stdout:
+        return
+    try:
+        data = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return
+    count = len(data.get("direct") or {}) + len(data.get("transitive") or {})
+    if count > 0:
+        try:
+            pack_rel = Path(pack).resolve().relative_to(Path(repo).resolve()).as_posix()
+        except ValueError:
+            pack_rel = "docs/ai-workflow"
+        print(f"uwk: {count} suspect claim(s) since snapshot; run: python {pack_rel}/tools/uwk.py refresh .")
 <!-- END file: scripts/hooks/uwk_hooks_common.py -->
