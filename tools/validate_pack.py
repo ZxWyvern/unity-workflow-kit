@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Validate a generated Unity AI workflow pack (generator v1.4.0).
+"""Validate a generated Unity AI workflow pack (generator v2.0.0).
 
 Usage:
-    python validate_pack.py <repo_root> [pack_dir] [--compile]
+    python validate_pack.py <repo_root> [pack_dir] [--compile] [--project PATH]
+                            [--fix-index] [--verbose] [--json]
 
 pack_dir is relative to repo_root and defaults to docs/ai-workflow.
 Checks mechanical consistency only. It cannot prove that claims are true,
 but it does check that cited paths and symbols exist, that Assets/ has .meta
 files with unique GUIDs, that documented project paths exist, and that a
-sharded session store is present. --compile additionally runs a filtered
-dotnet build through verify_compile.py.
+sharded session store is present. Package GUIDs under Packages/ and
+Library/PackageCache/ are recognized to avoid false-positive warnings.
+--compile additionally runs a filtered dotnet build through verify_compile.py.
 Exit code: 0 = no errors, 1 = errors, 2 = usage.
 """
 import argparse
@@ -57,7 +59,78 @@ def check_sessions(texts, err, warn):
             warn.append(f"{name}: mentions passed/failed; outcomes belong only in the matrix")
 
 
-def check_assets(root, err, warn):
+def _package_guids(root):
+    """Collect GUIDs from Packages/ and Library/PackageCache/ .meta files."""
+    guids = set()
+    root = Path(root)
+    for rel_dir in ("Packages", "Library/PackageCache"):
+        base = root / rel_dir
+        if not base.is_dir():
+            continue
+        for cur, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if not _ignored_asset(d)]
+            for name in files:
+                if not name.endswith(".meta") or _ignored_asset(name):
+                    continue
+                try:
+                    text = (Path(cur) / name).read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                match = GUID_LINE.search(text)
+                if match:
+                    guids.add(match.group(1).lower())
+    return guids
+
+
+def _check_editor_serialization(root, warn, has_serialized_claims):
+    if not has_serialized_claims:
+        return
+    editor_settings = Path(root) / "ProjectSettings" / "EditorSettings.asset"
+    if not editor_settings.is_file():
+        return
+    try:
+        text = editor_settings.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return
+    match = re.search(r"^\s*m_SerializationMode:\s*(\d+)\b", text, re.M)
+    if match and match.group(1) in ("0", "1"):
+        mode_name = "Mixed" if match.group(1) == "0" else "Force Binary"
+        warn.append(f"ProjectSettings/EditorSettings.asset: m_SerializationMode is {match.group(1)} "
+                    f"({mode_name}) while pack contains serialized_verified claims")
+
+
+def _warning_category(message):
+    if message.startswith("Assets: missing .meta"):
+        return "missing .meta"
+    if ": orphan .meta without an asset" in message:
+        return "orphan .meta"
+    if ": script GUID " in message:
+        return "unknown script GUID"
+    if ": documented path not found:" in message:
+        return "documented path not found"
+    return None
+
+
+def _cap_warnings(warnings, limit=20):
+    counts, suppressed, out = {}, {}, []
+    for w in warnings:
+        cat = _warning_category(w)
+        if cat is None:
+            out.append(w)
+            continue
+        n = counts.get(cat, 0) + 1
+        counts[cat] = n
+        if n <= limit:
+            out.append(w)
+        else:
+            suppressed[cat] = suppressed.get(cat, 0) + 1
+    for cat, extra in suppressed.items():
+        out.append(f"... (+{extra} more {cat} warnings; pass --verbose to show all)")
+    return out
+
+
+def check_assets(root, err, warn, has_serialized_claims=False):
+    _check_editor_serialization(root, warn, has_serialized_claims)
     assets = Path(root) / "Assets"
     if not assets.is_dir():
         return
@@ -102,7 +175,7 @@ def check_assets(root, err, warn):
     if meta_count == 0:
         err.append("Assets: no .meta files found; commit Unity meta files")
         return
-    known = set(guids)
+    known = set(guids) | _package_guids(root)
     for base, dirs, files in os.walk(assets):
         dirs[:] = sorted(d for d in dirs if not _ignored_asset(d))
         for f in sorted(files):
@@ -118,8 +191,8 @@ def check_assets(root, err, warn):
                 guid = match.group(1).lower()
                 if guid.startswith("0000000000000000") or guid in known:
                     continue
-                warn.append(f"{rel}: script GUID {guid[:8]}... has no .meta under Assets "
-                            "(may be a package or built-in script)")
+                warn.append(f"{rel}: script GUID {guid[:8]}... has no .meta under Assets/Packages "
+                            "(may be a built-in or missing script)")
 
 
 def check_doc_paths(root, texts, err, warn):
@@ -273,6 +346,13 @@ def main(argv):
     ap.add_argument("pack", nargs="?", default="docs/ai-workflow")
     ap.add_argument("--compile", action="store_true",
                     help="also run a filtered dotnet build (verify_compile.py)")
+    ap.add_argument("--project", help="explicit .slnx/.sln/.csproj path for --compile")
+    ap.add_argument("--fix-index", action="store_true",
+                    help="refresh stale index.json documents list before validating")
+    ap.add_argument("--verbose", action="store_true",
+                    help="show all warnings without per-category capping")
+    ap.add_argument("--json", action="store_true",
+                    help="emit compact structured JSON")
     args = ap.parse_args(argv[1:])
     root = Path(args.root).resolve()
     pack = (root / args.pack).resolve()
@@ -281,6 +361,11 @@ def main(argv):
     except ValueError:
         print(f"pack directory must be inside the repository: {pack}", file=sys.stderr)
         return 1
+    if args.fix_index and (pack / "index.json").is_file():
+        try:
+            P.refresh_index(root, pack)
+        except ValueError:
+            pass
     err, warn = [], []
     texts = P.read_pack(root, pack)
 
@@ -486,7 +571,8 @@ def main(argv):
             err.append(f"check {vid}: Status '{stat}' requires an observed result and evidence location")
 
     # ---- Unity assets, GUIDs, and documented project paths -----------------
-    check_assets(root, err, warn)
+    has_serialized = any(c["label"] == "serialized_verified" for c in claims.values())
+    check_assets(root, err, warn, has_serialized_claims=has_serialized)
     check_doc_paths(root, texts, err, warn)
 
     # ---- index -------------------------------------------------------------
@@ -501,15 +587,28 @@ def main(argv):
         except ImportError as exc:
             err.append(f"--compile unavailable: {exc}")
         else:
-            compile_result = V.run_compile(root)
-            for line in V.summarize(compile_result):
-                print(line)
+            compile_result = V.run_compile(root, args.project)
+            if not args.json:
+                for line in V.summarize(compile_result):
+                    print(line)
             if compile_result["status"] == "failed":
                 err.append(f"C# compilation failed ({len(compile_result['errors'])} errors)")
             elif compile_result["status"] in ("no_project", "dotnet_missing", "error"):
                 warn.append(f"C# compilation not verified: {compile_result['status']}")
 
-    for w in warn:
+    warn_out = warn if args.verbose else _cap_warnings(warn)
+    if args.json:
+        payload = {
+            "errors": err,
+            "warnings": warn_out,
+            "error_count": len(err),
+            "warning_count": len(warn),
+            "compile": compile_result,
+        }
+        print(json.dumps(payload, indent=2))
+        return 1 if err else 0
+
+    for w in warn_out:
         print(f"WARN  {w}")
     for e in err:
         print(f"ERROR {e}")

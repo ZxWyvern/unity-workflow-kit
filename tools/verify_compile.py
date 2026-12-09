@@ -4,7 +4,7 @@
 Usage:
     python verify_compile.py <repo_root> [--project PATH] [--timeout SECONDS] [--json]
 
-Finds a .sln/.csproj (prefer .sln at the shallowest depth), runs
+Finds a .slnx/.sln/.csproj (prefer .slnx, then .sln at the shallowest depth), runs
 `dotnet build --no-restore -v q`, and prints only C# diagnostics. A successful
 build prints exactly `COMPILE_STATUS: OK (0 errors)` instead of the full log.
 This is a source-level compiler check; it does not replace a Unity import or a
@@ -29,13 +29,18 @@ MAX_ERRORS = 40
 MAX_WARNINGS = 10
 
 
+def detect_unity_lock(root):
+    """Return True when Unity Editor currently holds Temp/UnityLockfile."""
+    return (Path(root) / "Temp" / "UnityLockfile").exists()
+
+
 def find_projects(root):
     root = Path(root).resolve()
     found = []
     for base, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
         for name in sorted(files):
-            if name.endswith((".sln", ".csproj")):
+            if name.endswith((".slnx", ".sln", ".csproj")):
                 path = Path(base) / name
                 try:
                     rel = path.relative_to(root).as_posix()
@@ -59,6 +64,7 @@ def _dedupe(lines):
 def run_compile(root, project=None, timeout=300):
     root = Path(root).resolve()
     result = {"status": "ok", "command": None, "project": None,
+              "unity_locked": detect_unity_lock(root),
               "errors": [], "warnings": [], "note": ""}
     if not shutil.which("dotnet"):
         result["status"] = "dotnet_missing"
@@ -73,17 +79,32 @@ def run_compile(root, project=None, timeout=300):
             return result
     else:
         projects = find_projects(root)
-        solutions = [p for p in projects if p[1].endswith(".sln")]
-        pick = solutions[0] if solutions else (projects[0] if projects else None)
-        if not pick:
+        solutions = [p for p in projects if p[1].endswith((".slnx", ".sln"))]
+        if not projects:
             result["status"] = "no_project"
-            result["note"] = "no .sln or .csproj found outside generated directories"
+            result["note"] = "no .slnx, .sln, or .csproj found outside generated directories"
             return result
-        if len(solutions) > 1 and solutions[1][0] == solutions[0][0]:
-            result["status"] = "ambiguous"
-            result["note"] = "multiple solutions at the same depth; pass --project"
-            result["candidates"] = [p[1] for p in solutions[:10]]
-            return result
+        if solutions:
+            min_depth = solutions[0][0]
+            top_solutions = [p for p in solutions if p[0] == min_depth]
+            top_slnx = [p for p in top_solutions if p[1].endswith(".slnx")]
+            top_sln = [p for p in top_solutions if p[1].endswith(".sln")]
+            if len(top_slnx) == 1:
+                pick = top_slnx[0]
+            elif len(top_slnx) > 1:
+                result["status"] = "ambiguous"
+                result["note"] = "multiple .slnx solutions at the same depth; pass --project"
+                result["candidates"] = [p[1] for p in top_slnx[:10]]
+                return result
+            elif len(top_sln) == 1:
+                pick = top_sln[0]
+            else:
+                result["status"] = "ambiguous"
+                result["note"] = "multiple .sln solutions at the same depth; pass --project"
+                result["candidates"] = [p[1] for p in top_sln[:10]]
+                return result
+        else:
+            pick = projects[0]
         path = pick[2]
     try:
         result["project"] = path.relative_to(root).as_posix()
@@ -145,7 +166,7 @@ def summarize(result):
     if status == "dotnet_missing":
         return ["COMPILE_STATUS: NOT_RUN (dotnet not found on PATH)"]
     if status == "no_project":
-        return ["COMPILE_STATUS: NOT_RUN (no .sln/.csproj found; pass --project)"]
+        return ["COMPILE_STATUS: NOT_RUN (no .slnx/.sln/.csproj found; pass --project)"]
     if status == "ambiguous":
         lines = ["COMPILE_STATUS: NOT_RUN (multiple solutions; pass --project)"]
         lines += result.get("candidates", [])
